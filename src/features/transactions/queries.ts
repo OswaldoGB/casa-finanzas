@@ -1,4 +1,5 @@
 import "server-only";
+import { loanLabel } from "./loan-label";
 import { travelTransactionSourceSchema } from "@/features/trips/transaction-source";
 import { requireModule } from "@/features/permissions/queries";
 import { canAccess } from "@/features/permissions/modules";
@@ -122,8 +123,32 @@ export async function getTransactions(filters: Filters = {}, page = 1) {
     );
   const { data, error } = await query;
   if (error) throw new Error("No se pudieron cargar los movimientos.");
+  const transactions = data.slice(0, transactionsPageSize);
+  // Préstamos y abonos: descripción armada con la persona, la fecha y los ítems.
+  const loanIds = [...new Set(transactions.flatMap((t) => (t.loan_id ? [t.loan_id] : [])))];
+  const [loans, loanItems] = loanIds.length
+    ? await Promise.all([
+        supabase.from("loans").select("id,debtor,direction,date,notes").in("id", loanIds),
+        supabase.from("loan_purchase_items").select("loan_id,name,quantity").in("loan_id", loanIds),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const loanById = new Map((loans.data ?? []).map((l) => [l.id, l]));
   return {
-    transactions: data.slice(0, transactionsPageSize),
+    transactions: transactions.map((t) => {
+      const loan = t.loan_id ? loanById.get(t.loan_id) : undefined;
+      return {
+        ...t,
+        display: loan
+          ? loanLabel(
+              t.type,
+              { ...loan, direction: loan.direction === "borrowed" ? "borrowed" : "lent" },
+              (loanItems.data ?? [])
+                .filter((i) => i.loan_id === loan.id)
+                .map((i) => ({ name: i.name, quantity: Number(i.quantity) })),
+            )
+          : null,
+      };
+    }),
     hasNextPage: data.length > transactionsPageSize,
   };
 }

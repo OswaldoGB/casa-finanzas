@@ -290,7 +290,7 @@ export default async function TransactionsPage({
                             prefetch={false}
                             className="block truncate text-sm font-medium hover:underline"
                           >
-                            {item.description || label[item.type]}
+                            {item.display || item.description || label[item.type]}
                           </Link>
                           <p className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
                             <span

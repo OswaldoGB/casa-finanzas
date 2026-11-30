@@ -48,3 +48,12 @@ it("filtra los préstamos parciales y ordena por mayor valor", () => {
   expect(result.current.map((item) => item.debtor)).not.toContain("Incobrable");
   expect(result.paid.map((item) => item.debtor)).toContain("Incobrable");
 });
+
+it("un préstamo activo con saldo $0 va con los saldados, y se puede ordenar por saldo pendiente", () => {
+  const zero = loan({ debtor: "Cero", status: "active", pending: 0 });
+  const big = loan({ debtor: "Grande", status: "active", pending: 90, recovered: 10 });
+  const small = loan({ debtor: "Chico", status: "active", pending: 5, recovered: 95 });
+  const result = organizeLoans([zero, big, small], "all", "pending_desc");
+  expect(result.current.map((l) => l.debtor)).toEqual(["Grande", "Chico"]);
+  expect(result.paid.map((l) => l.debtor)).toEqual(["Cero"]);
+});

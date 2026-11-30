@@ -21,6 +21,7 @@ import {
 } from "../actions";
 import type { Loan, LoanPerson } from "../schemas";
 import { PersonAvatar } from "./person-form";
+import { useCloseOnSuccess } from "./new-loan-dialog";
 const field =
   "border-input bg-background h-11 w-full rounded-lg border px-3 text-sm";
 const button =
@@ -166,6 +167,7 @@ export function CreateLoanForm({
   people: LoanPerson[];
 }) {
   const [state, action, pending] = useActionState(createLoan, undefined);
+  useCloseOnSuccess(state);
   const [linked, setLinked] = useState(false);
   return (
     <form action={action} className="grid gap-4">
@@ -587,6 +589,7 @@ export function DebtForm({
   people?: LoanPerson[];
 }) {
   const [state, action, pending] = useActionState(saveDebt, undefined);
+  useCloseOnSuccess(state);
   const prefix = debt?.id ?? "new-debt";
   return (
     <form action={action} className="grid gap-3">

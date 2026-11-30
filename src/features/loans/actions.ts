@@ -1,4 +1,5 @@
 "use server";
+import { isValidQuantity, itemCents, roundQuantity } from "./item-cents";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireModule } from "@/features/permissions/queries";
@@ -122,16 +123,17 @@ export async function findLoanPurchases(search: string) {
       items: readPurchaseItems(purchase_items)
         .map((item) => ({
           ...item,
-          quantity:
+          quantity: roundQuantity(
             item.quantity -
             (allocations ?? []).reduce(
               (sum, allocation) =>
                 allocation.purchase_id === purchase.id &&
                 allocation.item_id === item.id
-                  ? sum + allocation.quantity
+                  ? sum + Number(allocation.quantity)
                   : sum,
               0,
             ),
+          ),
         }))
         .filter((item) => item.quantity > 0 && item.unitCents > 0),
     }))
@@ -143,7 +145,11 @@ const purchaseSelection = z
     z.object({
       purchase_id: z.string().uuid(),
       item_id: z.string().uuid(),
-      quantity: z.number().int().min(1).max(100000),
+      quantity: z
+        .number()
+        .positive()
+        .max(100000)
+        .refine(isValidQuantity, "Usa hasta 3 decimales en la cantidad"),
     }),
   )
   .min(1)
@@ -467,10 +473,10 @@ export async function getLoanItems(
       id: item.id,
       purchaseId: item.purchase_id,
       name: item.name,
-      quantity: item.quantity,
+      quantity: Number(item.quantity),
       unitCents: item.unit_cents,
       pendingCents:
-        item.quantity * item.unit_cents -
+        itemCents(Number(item.quantity), item.unit_cents) -
         payments.reduce((sum, payment) => sum + payment.cents, 0),
       payments,
     };

@@ -469,3 +469,37 @@ it("copia los renglones comprados de una lista al movimiento del ticket", async 
     await db.exec("rollback");
   }
 });
+
+describe("fracciones de ítems en préstamos", () => {
+  it("asigna 0.5 de un ítem, redondea al centavo y no deja pasar de lo disponible", async () => {
+    const person = "00000000-0000-4000-8000-000000000041",
+      item = "00000000-0000-4000-8000-000000000042";
+    await db.exec(`insert into loan_people(id,household_id,name) values ('${person}','${home}','Hermano')`);
+    const cat = (await db.query<{ id: string }>("select id from categories where household_id=$1 and type='expense' limit 1", [home])).rows[0].id;
+    const purchase = (
+      await db.query<{ id: string }>(
+        `insert into transactions(household_id,created_by,type,amount,date,account_id,category_id,description,purchase_items)
+         values ($1,$2,'expense',12.99,'2026-10-05','00000000-0000-4000-8000-000000000022',$3,'Comida del perro',$4::jsonb) returning id`,
+        [home, user, cat, JSON.stringify([{ id: item, name: "Comida del perro", quantity: 1, unitCents: 1299 }])],
+      )
+    ).rows[0].id;
+    const half = JSON.stringify([{ purchase_id: purchase, item_id: item, quantity: 0.5 }]);
+    const loan = (
+      await db.query<{ id: string }>("select loan_create_from_purchases($1,'2026-10-05',null,null,$2::jsonb) id", [person, half])
+    ).rows[0].id;
+    const row = (await db.query<{ amount: string; q: string }>(
+      "select l.amount::text amount, i.quantity::text q from loans l join loan_purchase_items i on i.loan_id=l.id where l.id=$1",
+      [loan],
+    )).rows[0];
+    expect(row).toEqual({ amount: "6.50", q: "0.500" });
+
+    // La otra mitad todavía está disponible; más de eso no.
+    await db.query("select loan_create_from_purchases($1,'2026-10-05',null,null,$2::jsonb)", [person, half]);
+    await expect(
+      db.query("select loan_create_from_purchases($1,'2026-10-05',null,null,$2::jsonb)", [
+        person,
+        JSON.stringify([{ purchase_id: purchase, item_id: item, quantity: 0.1 }]),
+      ]),
+    ).rejects.toThrow("La cantidad supera las unidades disponibles");
+  });
+});

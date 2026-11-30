@@ -1,5 +1,6 @@
 "use client";
 
+import { QUANTITY_STEP, isValidQuantity, itemCents } from "../item-cents";
 import { useState, useTransition } from "react";
 import { formatUSD } from "@/lib/format";
 import { findLoanPurchases } from "../actions";
@@ -20,7 +21,7 @@ export function LoanPurchasePicker() {
   const [feedback, setFeedback] = useState("");
   const [pending, start] = useTransition();
   const total = selection.reduce(
-    (sum, item) => sum + item.quantity * item.unitCents,
+    (sum, item) => sum + itemCents(item.quantity, item.unitCents),
     0,
   );
 
@@ -120,20 +121,23 @@ export function LoanPurchasePicker() {
               <span className="min-w-0 break-words">
                 {item.name}
                 <span className="text-muted-foreground block text-xs">
-                  {item.quantity} disponibles ·{" "}
+                  {item.quantity} disponibles (puedes poner fracciones, ej. 0.5) ·{" "}
                   {formatUSD(item.unitCents / 100)} c/u
                 </span>
               </span>
               <input
-                aria-label={`Unidades de ${item.name}`}
+                aria-label={`Unidades de ${item.name} (admite fracciones, ej. 0.5)`}
                 type="number"
+                inputMode="decimal"
                 min={0}
                 max={item.quantity}
-                step={1}
+                step={QUANTITY_STEP}
                 defaultValue={0}
                 className="border-input bg-background w-20 rounded-lg border px-2 py-1"
                 onChange={(event) => {
-                  const quantity = Number(event.target.value);
+                  const raw = Number(event.target.value);
+                  // Fracciones (0.5 = la mitad); más de 3 decimales no cuenta.
+                  const quantity = isValidQuantity(raw) ? Math.min(raw, item.quantity) : 0;
                   setSelection((current) => {
                     const rest = current.filter(
                       (row) =>

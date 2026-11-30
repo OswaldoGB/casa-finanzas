@@ -26,7 +26,12 @@ import {
   LoanPersonForm,
   PersonAvatar,
 } from "@/features/loans/components/person-form";
-import { organizeLoans, readLoanFilters } from "@/features/loans/filters";
+import {
+  loanSortOptions,
+  organizeLoans,
+  readLoanFilters,
+  type LoanSort,
+} from "@/features/loans/filters";
 import type { Loan } from "@/features/loans/schemas";
 function LoanCard({
   loan,
@@ -251,6 +256,59 @@ function LoanCard({
   );
 }
 
+function LoanHistory({
+  loans,
+  data,
+  title = "Saldados e incobrables",
+}: {
+  loans: Loan[];
+  data: Awaited<ReturnType<typeof getLoans>>;
+  title?: string;
+}) {
+  if (loans.length === 0) return null;
+
+  return (
+    <LoanDisclosure
+      className="bg-card rounded-xl border p-4"
+      summary={
+        <summary className="cursor-pointer text-sm font-semibold">
+          {title}{" "}
+          <span className="text-muted-foreground font-normal">
+            ({loans.length})
+          </span>
+        </summary>
+      }
+    >
+      <div className="mt-4 space-y-3">
+        {loans.map((loan) => (
+          <LoanCard key={loan.id} loan={loan} data={data} />
+        ))}
+      </div>
+    </LoanDisclosure>
+  );
+}
+
+function PersonLoanList({
+  loans,
+  data,
+  sort,
+}: {
+  loans: Loan[];
+  data: Awaited<ReturnType<typeof getLoans>>;
+  sort: LoanSort;
+}) {
+  const { current, paid } = organizeLoans(loans, "all", sort);
+
+  return (
+    <>
+      {current.map((loan) => (
+        <LoanCard key={loan.id} loan={loan} data={data} />
+      ))}
+      <LoanHistory loans={paid} data={data} />
+    </>
+  );
+}
+
 function LoansByPerson({
   data,
 }: {
@@ -264,8 +322,29 @@ function LoansByPerson({
     else loansByPerson.set(personId, [loan]);
   }
   const unlinked = loansByPerson.get(null) ?? [];
+  const params = useSearchParams();
+  const { sort } = readLoanFilters({ sort: params.get("sort") ?? undefined });
   return (
     <section aria-label="Préstamos por persona" className="space-y-4">
+      <label className="flex items-center gap-2 text-sm" htmlFor="person-loan-sort">
+        Ordenar por
+        <select
+          id="person-loan-sort"
+          value={sort}
+          onChange={(event) => {
+            const next = new URLSearchParams(window.location.search);
+            next.set("sort", event.target.value);
+            window.history.replaceState(null, "", `${window.location.pathname}?${next}`);
+          }}
+          className="border-input bg-background h-10 rounded-lg border px-3 text-sm"
+        >
+          {loanSortOptions.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
       {data.canEdit && (
         <LoanDisclosure
           className="bg-card rounded-2xl border p-4"
@@ -333,9 +412,7 @@ function LoansByPerson({
                 </LoanDisclosure>
               )}
               {loans.length ? (
-                loans.map((loan) => (
-                  <LoanCard key={loan.id} loan={loan} data={data} />
-                ))
+                <PersonLoanList loans={loans} data={data} sort={sort} />
               ) : (
                 <p className="text-muted-foreground text-sm">
                   Todavía no hay préstamos vinculados.
@@ -355,9 +432,7 @@ function LoansByPerson({
           }
         >
           <div className="mt-4 space-y-3">
-            {unlinked.map((loan) => (
-              <LoanCard key={loan.id} loan={loan} data={data} />
-            ))}
+            <PersonLoanList loans={unlinked} data={data} sort={sort} />
           </div>
         </LoanDisclosure>
       )}
@@ -514,10 +589,11 @@ export function LoansView({
                       defaultValue={sort}
                       className="border-input bg-background h-10 rounded-lg border px-3 text-sm"
                     >
-                      <option value="date_desc">Más recientes</option>
-                      <option value="date_asc">Más antiguos</option>
-                      <option value="amount_desc">Mayor monto</option>
-                      <option value="amount_asc">Menor monto</option>
+                      {loanSortOptions.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
                     </select>
                   </label>
                   <button className="bg-primary text-primary-foreground h-10 rounded-lg px-4 text-sm font-medium">
@@ -533,48 +609,32 @@ export function LoansView({
                   {organized.current.length}
                 </span>
               </div>
-              {organized.current.length ? (
-                organized.current.map((loan) => (
-                  <LoanCard key={loan.id} loan={loan} data={data} />
-                ))
-              ) : (
+              {filter !== "paid" &&
+                (organized.current.length ? (
+                  organized.current.map((loan) => (
+                    <LoanCard key={loan.id} loan={loan} data={data} />
+                  ))
+                ) : (
+                  <p className="bg-card text-muted-foreground rounded-2xl border p-6 text-sm">
+                    {owed
+                      ? "No debes nada en este filtro."
+                      : "No hay préstamos en este filtro."}
+                  </p>
+                ))}
+              {filter === "paid" && !organized.paid.length && (
                 <p className="bg-card text-muted-foreground rounded-2xl border p-6 text-sm">
-                  {owed
-                    ? "No debes nada en este filtro."
-                    : "No hay préstamos en este filtro."}
+                  No hay registros saldados ni incobrables.
                 </p>
               )}
-              {(filter === "all" || filter === "paid") && (
-                <LoanDisclosure
-                  className="bg-card rounded-2xl border p-5"
-                  summary={
-                    <summary className="flex cursor-pointer items-center justify-between gap-3 font-semibold">
-                      <span>
-                        {owed
-                          ? "Deudas pagadas e incobrables"
-                          : "Préstamos pagados e incobrables"}
-                      </span>
-                      <span className="text-muted-foreground text-sm">
-                        {organized.paid.length}
-                      </span>
-                    </summary>
-                  }
-                >
-                  <div className="mt-4 space-y-4">
-                    {organized.paid.length ? (
-                      organized.paid.map((loan) => (
-                        <LoanCard key={loan.id} loan={loan} data={data} />
-                      ))
-                    ) : (
-                      <p className="bg-card text-muted-foreground rounded-2xl border p-6 text-sm">
-                        {owed
-                          ? "Aún no hay deudas pagadas."
-                          : "Aún no hay préstamos pagados."}
-                      </p>
-                    )}
-                  </div>
-                </LoanDisclosure>
-              )}
+              <LoanHistory
+                loans={organized.paid}
+                data={data}
+                title={
+                  owed
+                    ? "Deudas pagadas e incobrables"
+                    : "Préstamos saldados e incobrables"
+                }
+              />
             </section>
           </div>
         </>
