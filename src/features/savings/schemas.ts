@@ -47,6 +47,7 @@ export const savingsSnapshotSchema = z.array(
     color: z.string(),
     icon: z.string(),
     balance: z.number(),
+    spent: z.number().optional().default(0),
     cadence: z.enum(["quincenal", "mensual"]).nullable().optional().default(null),
     cycle_start: z.string().nullable().optional().default(null),
     last_purchase_date: z.string().nullable().optional().default(null),
@@ -54,6 +55,15 @@ export const savingsSnapshotSchema = z.array(
   }),
 );
 export type SavingsGoal = z.infer<typeof savingsSnapshotSchema>[number];
+
+/**
+ * Lo aportado a la meta: lo que queda apartado más lo ya gastado en ella.
+ * El avance se mide con esto (gastar en el viaje no es retroceder); el
+ * disponible y los topes usan `balance` (lo que de verdad sigue apartado).
+ */
+export function contributed(goal: Pick<SavingsGoal, "balance" | "spent">) {
+  return Math.round((goal.balance + (goal.spent ?? 0)) * 100) / 100;
+}
 
 export function suggestedMonthly(
   target: number,

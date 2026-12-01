@@ -556,5 +556,8 @@ describe("gastos cargados a una meta", () => {
     await expect(db.query("select redeem_goal_expense($1,$2)", [trip, tv])).rejects.toThrow("La meta solo tiene");
     await db.query("select redeem_goal_expense($1,$2,250)", [trip, tv]);
     expect(await balance()).toBe(50);
+    // El resumen separa lo gastado: el avance (aportado) sigue en 300.
+    const snap = (await db.query<{ s: { id: string; balance: number; spent: number }[] }>("select savings_snapshot('savings') s")).rows[0].s;
+    expect(snap.find((g) => g.id === trip)).toMatchObject({ balance: 50, spent: 250 });
   });
 });

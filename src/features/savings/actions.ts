@@ -162,7 +162,7 @@ export async function redeemGoalExpense(
   });
   if (error) return { error: error.message };
   refresh();
-  return { ok: "Gasto cargado a la meta. Lo apartado bajó y tu disponible se recuperó." };
+  return { ok: "Gasto cargado a la meta. Tu avance se mantiene y tu disponible se recuperó." };
 }
 export async function unredeemGoalExpense(form: FormData) {
   const { supabase } = await requireModule("savings", "edit");

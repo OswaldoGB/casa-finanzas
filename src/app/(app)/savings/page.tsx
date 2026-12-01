@@ -1,7 +1,7 @@
 import { ExportButtons } from "@/features/exports/components/export-buttons";
 import { unredeemGoalExpense } from "@/features/savings/actions";
 import { getSavings } from "@/features/savings/queries";
-import { suggestedMonthly } from "@/features/savings/schemas";
+import { contributed, suggestedMonthly } from "@/features/savings/schemas";
 import {
   GoalForm,
   GoalOperationForm,
@@ -35,17 +35,19 @@ export default async function SavingsPage() {
         >
           {data.goals.length ? (
             data.goals.map((goal) => {
+              // Avance = lo aportado; lo gastado en la meta no la hace retroceder.
+              const saved = contributed(goal);
               const percent = Math.min(
                 100,
-                Math.max(0, (goal.balance / goal.target_amount) * 100),
+                Math.max(0, (saved / goal.target_amount) * 100),
               );
               const monthly = suggestedMonthly(
                 goal.target_amount,
-                goal.balance,
+                saved,
                 data.today,
                 goal.target_date,
               );
-              const plan = provisionPlan(goal, data.today);
+              const plan = provisionPlan({ ...goal, balance: saved }, data.today);
               const period = goal.cadence === "mensual" ? "este mes" : "esta quincena";
               return (
                 <article
@@ -91,11 +93,17 @@ export default async function SavingsPage() {
                     </div>
                   </div>
                   <p className="mt-4 text-xl font-semibold tabular-nums">
-                    {formatUSD(goal.balance)}{" "}
+                    {formatUSD(saved)}{" "}
                     <span className="text-muted-foreground text-sm font-normal">
-                      de {formatUSD(goal.target_amount)}
+                      aportado de {formatUSD(goal.target_amount)}
                     </span>
                   </p>
+                  {goal.spent > 0 && (
+                    <p className="text-muted-foreground mt-1 text-sm tabular-nums">
+                      Gastado {formatUSD(goal.spent)} · Queda apartado{" "}
+                      <strong className="text-foreground">{formatUSD(goal.balance)}</strong>
+                    </p>
+                  )}
                   {plan ? (
                     <p
                       className={`mt-2 text-sm ${plan.due ? "text-primary font-medium" : "text-muted-foreground"}`}

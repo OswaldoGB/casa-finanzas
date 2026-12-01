@@ -1,3 +1,4 @@
+import { contributed } from "@/features/savings/schemas";
 import { provisionPlan } from "@/features/savings/paydays";
 import { QuickReserveForm } from "@/features/savings/components/savings-forms";
 import { CountUp } from "@/components/count-up";
@@ -93,7 +94,9 @@ export default async function DashboardPage() {
     (loan) => loan.overdue && loan.direction === "lent",
   );
   const dueReserves = savings.goals.flatMap((goal) => {
-    const plan = goal.account_id ? null : provisionPlan(goal, data.today);
+    const plan = goal.account_id
+      ? null
+      : provisionPlan({ ...goal, balance: contributed(goal) }, data.today);
     return plan?.due ? [{ goal, plan }] : [];
   });
   const atRiskBudgets = budgets.filter((budget) => {
@@ -479,14 +482,14 @@ export default async function DashboardPage() {
                   <div className="flex justify-between gap-3 text-sm">
                     <span>{goal.name}</span>
                     <span>
-                      {money.format(goal.balance)} /{" "}
+                      {money.format(contributed(goal))} /{" "}
                       {money.format(goal.target_amount)}
                     </span>
                   </div>
                   <progress
                     aria-label={goal.name}
                     max={goal.target_amount}
-                    value={Math.min(goal.target_amount, goal.balance)}
+                    value={Math.min(goal.target_amount, contributed(goal))}
                     className="accent-primary mt-1 h-2 w-full"
                   />
                   </Link>

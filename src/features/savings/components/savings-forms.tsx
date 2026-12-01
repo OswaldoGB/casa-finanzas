@@ -508,8 +508,8 @@ export function RedeemExpenseForm({
             className={field}
           />
           <span className="text-muted-foreground text-xs">
-            Tienes {formatUSD(goal.balance)} apartado. El gasto sigue en Movimientos; solo sale de lo
-            apartado, sin mover tus cuentas.
+            Tienes {formatUSD(goal.balance)} apartado. El avance de la meta no baja: el gasto queda en
+            «Gastado» y sale de lo apartado, sin mover tus cuentas.
           </span>
         </label>
       )}

@@ -62,7 +62,7 @@ export default {
         "Toca **Cargar a la meta**.",
       ],
       tips: [
-        "El gasto sigue en Movimientos; solo baja lo apartado, sin mover tus cuentas. Así tu disponible se recupera.",
+        "El avance de la meta no baja: lo aportado se mantiene y el gasto se suma a **Gastado**. Solo baja lo que **queda apartado**, sin mover tus cuentas, y así tu disponible se recupera.",
         "En **Gastado en esta meta** ves todo lo que se ha gastado en ella. Con **Quitar**, lo apartado vuelve.",
         "Un gasto solo se puede cargar a una meta, y nunca por más de lo que tienes apartado.",
         "Si borras el gasto en Movimientos, también se quita de la meta.",

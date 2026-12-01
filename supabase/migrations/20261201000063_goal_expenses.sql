@@ -71,3 +71,22 @@ end $$;
 revoke all on function public.redeem_goal_expense(uuid,uuid,numeric), public.unredeem_goal_expense(uuid) from public, anon;
 grant execute on function public.redeem_goal_expense(uuid,uuid,numeric), public.unredeem_goal_expense(uuid) to authenticated;
 revoke all on function public.drop_goal_expense_withdrawal() from public;
+
+-- Lo gastado en la meta NO es retroceso: el resumen devuelve "spent" para que el
+-- avance muestre lo aportado (queda apartado + gastado) y aparte lo gastado.
+create or replace function public.savings_snapshot(p_module public.module_name default 'savings') returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare result jsonb; begin
+  if p_module not in ('savings','dashboard') or not public.has_module_access(p_module,'view') then raise exception 'Sin permiso para consultar ahorro'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id',g.id,'name',g.name,'type',g.type,'target_amount',g.target_amount,
+    'target_date',g.target_date,'account_id',g.account_id,'color',g.color,'icon',g.icon,'balance',coalesce(t.balance,0),
+    'cadence',g.cadence,'cycle_start',g.cycle_start,'last_purchase_date',g.last_purchase_date,
+    'last_contribution_date',t.last_contribution,
+    'spent',coalesce((select sum(e.amount) from public.savings_goal_expenses e where e.goal_id=g.id),0)) order by g.created_at desc),'[]'::jsonb)
+    into result from public.savings_goals g left join lateral (
+      select sum(case when type='goal_contribution' then amount else -amount end) balance,
+        max(date) filter (where type='goal_contribution') last_contribution
+      from public.transactions where savings_goal_id=g.id and status='posted' and date <= (select (now() at time zone timezone)::date from public.households where id=g.household_id)) t on true
+    where g.household_id=(select public.current_household_id());
+  return result;
+end $$;
