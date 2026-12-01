@@ -503,3 +503,58 @@ describe("fracciones de ítems en préstamos", () => {
     ).rejects.toThrow("La cantidad supera las unidades disponibles");
   });
 });
+
+describe("gastos cargados a una meta", () => {
+  const trip = "00000000-0000-4000-8000-000000000051";
+  const balance = async () =>
+    Number((await db.query<{ b: string }>(
+      "select coalesce(sum(case when type='goal_contribution' then amount else -amount end),0)::text b from transactions where savings_goal_id=$1 and status='posted'",
+      [trip],
+    )).rows[0].b);
+  const expense = async (amount: number, description: string) => {
+    const cat = (await db.query<{ id: string }>("select id from categories where household_id=$1 and type='expense' limit 1", [home])).rows[0].id;
+    return (
+      await db.query<{ id: string }>(
+        `insert into transactions(household_id,created_by,type,amount,date,account_id,category_id,description)
+         values ($1,$2,'expense',$3,'2026-11-20','00000000-0000-4000-8000-000000000022',$4,$5) returning id`,
+        [home, user, amount, cat, description],
+      )
+    ).rows[0].id;
+  };
+
+  it("cargar un gasto baja lo apartado sin mover cuentas; quitarlo o borrar el gasto lo devuelve", async () => {
+    await db.exec(`
+      insert into savings_goals(id,household_id,created_by,name,type,target_amount)
+        values ('${trip}','${home}','${user}','Viaje a Guatemala','goal',1000);
+      insert into transactions(household_id,created_by,type,amount,date,savings_goal_id)
+        values ('${home}','${user}','goal_contribution',300,'2026-11-01','${trip}');
+    `);
+    const maleta = await expense(120, "Maleta");
+    const link = (await db.query<{ id: string }>("select redeem_goal_expense($1,$2) id", [trip, maleta])).rows[0].id;
+    expect(await balance()).toBe(180);
+    const w = (await db.query<{ account_id: string | null; destination_account_id: string | null; description: string }>(
+      "select t.account_id, t.destination_account_id, t.description from savings_goal_expenses e join transactions t on t.id=e.withdrawal_transaction_id where e.id=$1",
+      [link],
+    )).rows[0];
+    expect(w).toEqual({ account_id: null, destination_account_id: null, description: "Gasto cargado: Maleta" });
+
+    await expect(db.query("select redeem_goal_expense($1,$2)", [trip, maleta])).rejects.toThrow("ya está cargado");
+    await db.query("select unredeem_goal_expense($1)", [link]);
+    expect(await balance()).toBe(300);
+
+    // Borrar el gasto cargado también deshace el retiro.
+    await db.query("select redeem_goal_expense($1,$2)", [trip, maleta]);
+    expect(await balance()).toBe(180);
+    await db.query("delete from transactions where id=$1", [maleta]);
+    expect(await balance()).toBe(300);
+    const left = await db.query<{ n: number }>("select count(*)::int n from savings_goal_expenses where goal_id=$1", [trip]);
+    expect(left.rows[0].n).toBe(0);
+  });
+
+  it("no deja cargar más de lo apartado; permite cargar solo una parte", async () => {
+    const tv = await expense(500, "Cámara");
+    await expect(db.query("select redeem_goal_expense($1,$2)", [trip, tv])).rejects.toThrow("La meta solo tiene");
+    await db.query("select redeem_goal_expense($1,$2,250)", [trip, tv]);
+    expect(await balance()).toBe(50);
+  });
+});

@@ -1,4 +1,5 @@
 import { ExportButtons } from "@/features/exports/components/export-buttons";
+import { unredeemGoalExpense } from "@/features/savings/actions";
 import { getSavings } from "@/features/savings/queries";
 import { suggestedMonthly } from "@/features/savings/schemas";
 import {
@@ -6,6 +7,7 @@ import {
   GoalOperationForm,
   DeleteGoalForm,
   RestartProvisionForm,
+  RedeemExpenseForm,
 } from "@/features/savings/components/savings-forms";
 import { provisionPlan } from "@/features/savings/paydays";
 import { formatUSD } from "@/lib/format";
@@ -138,6 +140,52 @@ export default async function SavingsPage() {
                           goal={goal}
                           today={data.today}
                           accounts={data.accounts}
+                        />
+                      </div>
+                    </details>
+                  )}
+                  {(() => {
+                    const spent = data.goalExpenses.filter((e) => e.goalId === goal.id);
+                    if (!spent.length) return null;
+                    const total = spent.reduce((sum, e) => sum + Math.round(e.amount * 100), 0) / 100;
+                    return (
+                      <details className="mt-4">
+                        <summary className="cursor-pointer text-sm">
+                          Gastado en esta meta: <strong className="tabular-nums">{formatUSD(total)}</strong> ({spent.length})
+                        </summary>
+                        <ul className="mt-3 divide-y rounded-lg border text-sm">
+                          {spent.map((e) => (
+                            <li key={e.id} className="flex items-center gap-3 px-3 py-2">
+                              <span className="min-w-0 flex-1 truncate">{e.description}</span>
+                              <span className="text-muted-foreground text-xs tabular-nums">{e.date}</span>
+                              <span className="tabular-nums">{formatUSD(e.amount)}</span>
+                              {data.canOperate && (
+                                <form action={unredeemGoalExpense}>
+                                  <input type="hidden" name="link_id" value={e.id} />
+                                  <button
+                                    className="text-muted-foreground hover:text-foreground text-xs underline-offset-4 hover:underline"
+                                    aria-label={`Quitar ${e.description} de la meta`}
+                                  >
+                                    Quitar
+                                  </button>
+                                </form>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    );
+                  })()}
+                  {data.canOperate && goal.balance > 0 && (
+                    <details className="mt-4">
+                      <summary className="cursor-pointer text-sm">
+                        Cargar un gasto a esta meta
+                      </summary>
+                      <div className="mt-3">
+                        <RedeemExpenseForm
+                          goal={goal}
+                          expenses={data.expenses}
+                          exclude={data.goalExpenses.map((e) => e.expenseId)}
                         />
                       </div>
                     </details>

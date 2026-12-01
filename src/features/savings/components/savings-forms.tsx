@@ -10,10 +10,12 @@ import {
   operateGoal,
   deleteGoal,
   restartProvision,
+  redeemGoalExpense,
   searchExpenses,
   type ExpenseOption,
 } from "../actions";
 import type { SavingsGoal } from "../schemas";
+import { formatUSD } from "@/lib/format";
 const field =
   "border-input bg-background h-11 w-full rounded-lg border px-3 text-sm";
 const button =
@@ -309,19 +311,21 @@ export function DeleteGoalForm({ goal }: { goal: SavingsGoal }) {
 }
 
 /** "Ya lo compré": liga el gasto, usa lo apartado y reinicia la reserva desde $0. */
-export function RestartProvisionForm({
-  goal,
+/** Buscador de gastos: recientes al abrir; al escribir, busca en todo el historial. */
+export function ExpenseChooser({
   expenses,
+  selected,
+  onSelect,
+  exclude,
 }: {
-  goal: SavingsGoal;
   expenses: ExpenseOption[];
+  selected: string;
+  onSelect: (expense: ExpenseOption) => void;
+  exclude?: Set<string>;
 }) {
-  const [state, action, pending] = useActionState(restartProvision, undefined);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ExpenseOption[] | null>(null);
   const [searching, startSearch] = useTransition();
-  const [selected, setSelected] = useState("");
-  // Sin texto: los recientes que ya trae la página. Con texto: todo el histórico.
   useEffect(() => {
     const term = query.trim();
     if (!term) return;
@@ -331,13 +335,11 @@ export function RestartProvisionForm({
     );
     return () => clearTimeout(t);
   }, [query]);
-  const list = query.trim() ? (results ?? []) : expenses;
+  const list = (query.trim() ? (results ?? []) : expenses).filter((e) => !exclude?.has(e.id));
   return (
-    <form action={action} className="grid gap-3">
-      <input type="hidden" name="id" value={goal.id} />
-      <input type="hidden" name="transaction_id" value={selected} />
+    <>
       <label className="grid gap-1.5 text-sm">
-        ¿Cuál fue el gasto de la compra?
+        ¿Cuál fue el gasto?
         <input
           type="search"
           value={query}
@@ -345,7 +347,7 @@ export function RestartProvisionForm({
             setQuery(e.target.value);
             if (!e.target.value.trim()) setResults(null);
           }}
-          placeholder="Buscar en todos tus gastos: detergente, 24.50…"
+          placeholder="Buscar en todos tus gastos: maleta, 24.50…"
           className={field}
         />
       </label>
@@ -366,7 +368,7 @@ export function RestartProvisionForm({
                 name="expense_choice"
                 value={e.id}
                 checked={selected === e.id}
-                onChange={() => setSelected(e.id)}
+                onChange={() => onSelect(e)}
                 className="accent-primary size-4"
               />
               <span className="min-w-0 flex-1 truncate">{e.description || "Gasto"}</span>
@@ -385,7 +387,29 @@ export function RestartProvisionForm({
         )}
       </div>
       <p className="text-muted-foreground text-xs">
-        {query.trim() ? "Buscando en todo tu historial." : "Mostrando los más recientes; escribe para buscar en todo el historial."}{" "}
+        {query.trim()
+          ? "Buscando en todo tu historial."
+          : "Mostrando los más recientes; escribe para buscar en todo el historial."}
+      </p>
+    </>
+  );
+}
+
+export function RestartProvisionForm({
+  goal,
+  expenses,
+}: {
+  goal: SavingsGoal;
+  expenses: ExpenseOption[];
+}) {
+  const [state, action, pending] = useActionState(restartProvision, undefined);
+  const [selected, setSelected] = useState("");
+  return (
+    <form action={action} className="grid gap-3">
+      <input type="hidden" name="id" value={goal.id} />
+      <input type="hidden" name="transaction_id" value={selected} />
+      <ExpenseChooser expenses={expenses} selected={selected} onSelect={(e) => setSelected(e.id)} />
+      <p className="text-muted-foreground text-xs">
         Lo apartado se usa para esa compra y la reserva vuelve a empezar desde $0
         {goal.cadence && goal.cycle_start && goal.target_date ? ", con la misma duración" : ""}.
       </p>
@@ -441,6 +465,58 @@ export function QuickReserveForm({
           {state.error}
         </span>
       )}
+    </form>
+  );
+}
+
+/** Carga un gasto ya registrado a la meta: baja lo apartado sin mover cuentas. */
+export function RedeemExpenseForm({
+  goal,
+  expenses,
+  exclude,
+}: {
+  goal: SavingsGoal;
+  expenses: ExpenseOption[];
+  exclude: string[];
+}) {
+  const [state, action, pending] = useActionState(redeemGoalExpense, undefined);
+  const [selected, setSelected] = useState<ExpenseOption | null>(null);
+  const max = selected ? Math.min(Number(selected.amount), goal.balance) : goal.balance;
+  return (
+    <form action={action} className="grid gap-3">
+      <input type="hidden" name="id" value={goal.id} />
+      <input type="hidden" name="transaction_id" value={selected?.id ?? ""} />
+      <ExpenseChooser
+        expenses={expenses}
+        selected={selected?.id ?? ""}
+        onSelect={setSelected}
+        exclude={new Set(exclude)}
+      />
+      {selected && (
+        <label className="grid gap-1.5 text-sm">
+          ¿Cuánto de ese gasto fue para «{goal.name}»?
+          <MoneyInput
+            name="amount"
+            type="number"
+            inputMode="decimal"
+            min="0.01"
+            step="0.01"
+            max={max}
+            required
+            key={selected.id}
+            defaultValue={max.toFixed(2)}
+            className={field}
+          />
+          <span className="text-muted-foreground text-xs">
+            Tienes {formatUSD(goal.balance)} apartado. El gasto sigue en Movimientos; solo sale de lo
+            apartado, sin mover tus cuentas.
+          </span>
+        </label>
+      )}
+      <Feedback state={state} />
+      <button className={button} disabled={pending || !selected}>
+        {pending ? "Guardando…" : "Cargar a la meta"}
+      </button>
     </form>
   );
 }

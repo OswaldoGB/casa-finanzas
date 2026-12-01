@@ -143,3 +143,32 @@ export async function searchExpenses(q: string): Promise<ExpenseOption[]> {
   if (error) throw new Error("No se pudo buscar en tus gastos.");
   return data ?? [];
 }
+
+// Gastos cargados a una meta: retiro sin mover cuentas + constancia del gasto.
+export async function redeemGoalExpense(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const { supabase } = await requireModule("savings", "edit");
+  const goal = z.string().uuid().safeParse(form.get("id"));
+  const tx = z.string().uuid("Elige el gasto").safeParse(form.get("transaction_id"));
+  if (!goal.success || !tx.success) return { error: "Elige el gasto que quieres cargar." };
+  const raw = String(form.get("amount") ?? "").trim();
+  if (raw && !/^\d{1,12}(\.\d{1,2})?$/.test(raw)) return { error: "Escribe un monto válido." };
+  const { error } = await supabase.rpc("redeem_goal_expense", {
+    p_goal_id: goal.data,
+    p_transaction_id: tx.data,
+    ...(raw ? { p_amount: Number(raw) } : {}),
+  });
+  if (error) return { error: error.message };
+  refresh();
+  return { ok: "Gasto cargado a la meta. Lo apartado bajó y tu disponible se recuperó." };
+}
+export async function unredeemGoalExpense(form: FormData) {
+  const { supabase } = await requireModule("savings", "edit");
+  const id = z.string().uuid().safeParse(form.get("link_id"));
+  if (!id.success) return;
+  const { error } = await supabase.rpc("unredeem_goal_expense", { p_id: id.data });
+  if (error) throw new Error(error.message);
+  refresh();
+}

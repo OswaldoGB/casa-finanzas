@@ -54,6 +54,21 @@ export default {
       ],
     },
     {
+      title: "Cargar un gasto a una meta",
+      text: "Si pagaste algo de la meta con tu dinero normal (por ejemplo, una maleta para el viaje), cárgalo a la meta para que salga de lo apartado y quede constancia.",
+      steps: [
+        "En la meta, abre **Cargar un gasto a esta meta**.",
+        "Busca el gasto y elígelo. Si solo una parte fue para la meta, cambia el monto.",
+        "Toca **Cargar a la meta**.",
+      ],
+      tips: [
+        "El gasto sigue en Movimientos; solo baja lo apartado, sin mover tus cuentas. Así tu disponible se recupera.",
+        "En **Gastado en esta meta** ves todo lo que se ha gastado en ella. Con **Quitar**, lo apartado vuelve.",
+        "Un gasto solo se puede cargar a una meta, y nunca por más de lo que tienes apartado.",
+        "Si borras el gasto en Movimientos, también se quita de la meta.",
+      ],
+    },
+    {
       title: "Editar o eliminar",
       steps: [
         "Abre **Editar meta**, cambia lo que necesites y toca **Guardar cambios**.",

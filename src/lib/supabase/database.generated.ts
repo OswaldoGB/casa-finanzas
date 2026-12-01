@@ -1232,6 +1232,39 @@ export type Database = {
           },
         ];
       };
+      savings_goal_expenses: {
+        Row: {
+          amount: number;
+          created_at: string;
+          created_by: string;
+          expense_transaction_id: string;
+          goal_id: string;
+          household_id: string;
+          id: string;
+          withdrawal_transaction_id: string;
+        };
+        Insert: {
+          amount: number;
+          created_at?: string;
+          created_by: string;
+          expense_transaction_id: string;
+          goal_id: string;
+          household_id: string;
+          id?: string;
+          withdrawal_transaction_id: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          created_by?: string;
+          expense_transaction_id?: string;
+          goal_id?: string;
+          household_id?: string;
+          id?: string;
+          withdrawal_transaction_id?: string;
+        };
+        Relationships: [];
+      };
       savings_goals: {
         Row: {
           cadence: string | null
@@ -2578,6 +2611,14 @@ export type Database = {
           p_track_id: string;
         };
         Returns: string;
+      };
+      redeem_goal_expense: {
+        Args: { p_amount?: number; p_goal_id: string; p_transaction_id: string };
+        Returns: string;
+      };
+      unredeem_goal_expense: {
+        Args: { p_id: string };
+        Returns: undefined;
       };
       provision_restart: {
         Args: { p_goal_id: string; p_transaction_id: string }

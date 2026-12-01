@@ -34,7 +34,29 @@ export async function getSavings() {
   ]);
   if (snapshot.error || accounts.error || household.error)
     throw new Error("No se pudieron cargar las metas.");
+  // Constancia de lo gastado en cada meta (gastos cargados a ella).
+  const links = await supabase
+    .from("savings_goal_expenses")
+    .select("id,goal_id,amount,expense_transaction_id")
+    .eq("household_id", profile.household_id);
+  if (links.error) throw new Error("No se pudieron cargar los gastos de las metas.");
+  const linkedTx = (links.data ?? []).map((l) => l.expense_transaction_id);
+  const spent = linkedTx.length
+    ? await supabase.from("transactions").select("id,description,date").in("id", linkedTx)
+    : { data: [] as { id: string; description: string; date: string }[] };
+  const txById = new Map((spent.data ?? []).map((t) => [t.id, t]));
+  const goalExpenses = (links.data ?? [])
+    .map((l) => ({
+      id: l.id,
+      goalId: l.goal_id,
+      expenseId: l.expense_transaction_id,
+      amount: Number(l.amount),
+      description: txById.get(l.expense_transaction_id)?.description ?? "Gasto",
+      date: txById.get(l.expense_transaction_id)?.date ?? "",
+    }))
+    .sort((a, b) => b.date.localeCompare(a.date));
   return {
+    goalExpenses,
     goals: savingsSnapshotSchema.parse(snapshot.data),
     accounts: accounts.data ?? [],
     expenses: expenses.data ?? [],
