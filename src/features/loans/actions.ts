@@ -482,3 +482,21 @@ export async function getLoanItems(
     };
   });
 }
+export async function getLoanRepaymentHistory(loanId: string) {
+  const { supabase, profile, permissions } = await requireModule("loans");
+  if (!canAccess(profile.role, permissions, "transactions", "view"))
+    return null;
+  const id = z.string().uuid().parse(loanId);
+  const { data: loan, error: loanError } = await supabase
+    .from("loans").select("direction").eq("household_id", profile.household_id).eq("id", id).single();
+  if (loanError) throw new Error("Préstamo no disponible.");
+  const { data, error } = await supabase.from("transactions")
+    .select("id,date,created_at,amount,status,description,notes,account:accounts!transactions_account_id_household_id_fkey(name),author:profiles!transactions_created_by_household_id_fkey(full_name),method:payment_methods!transactions_payment_method_id_household_id_fkey(name),loan_item_repayments(loan_item_id,amount_cents,loan_purchase_items(name))")
+    .eq("household_id", profile.household_id)
+    .eq("loan_id", id)
+    .eq("type", loan.direction === "borrowed" ? "loan_out" : "loan_repayment")
+    .order("date", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (error) throw new Error("No se pudieron cargar los abonos.");
+  return data;
+}

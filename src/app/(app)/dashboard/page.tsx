@@ -1,3 +1,4 @@
+import { PriorityDialog } from "@/features/dashboard/components/priority-dialog";
 import { contributed } from "@/features/savings/schemas";
 import { provisionPlan } from "@/features/savings/paydays";
 import { QuickReserveForm } from "@/features/savings/components/savings-forms";
@@ -84,6 +85,7 @@ export default async function DashboardPage() {
   const upcoming = data.upcoming
     .filter((item) => item.date >= data.today && item.date <= end)
     .sort((a, b) => a.date.localeCompare(b.date));
+  const upcomingPayments = upcoming.filter((item) => item.amount < 0);
   const funds = spendableBalance(data.accounts, savings.goals);
   const availableWorth = availableNetWorth(worth, funds.reserved);
   const availableWorthAfterDebts = availableNetWorth(availableWorth, owedDebts);
@@ -113,8 +115,8 @@ export default async function DashboardPage() {
       amount: atRiskBudgets.reduce((sum, budget) => sum + budget.spent, 0),
     },
     lowestProjectedCash: lowest,
-    upcomingCount: upcoming.length,
-    nextUpcomingDate: upcoming[0]?.date,
+    upcomingCount: upcomingPayments.length,
+    nextUpcomingDate: upcomingPayments[0]?.date,
   });
   const cardDebt = data.accounts
     .filter((account) => account.type === "credit_card")
@@ -341,12 +343,8 @@ export default async function DashboardPage() {
                         tone: "border-primary/30 bg-primary/10",
                       };
             const Icon = content.icon;
-            return (
-              <Link
-                key={priority.kind}
-                href={priority.href}
-                className={`${content.tone} group flex items-center gap-3 rounded-xl border p-4 transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-sm`}
-              >
+            const className = `${content.tone} group flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-sm`;
+            const trigger = <>
                 <Icon className="size-5 shrink-0" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{content.title}</p>
@@ -358,8 +356,33 @@ export default async function DashboardPage() {
                   className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
                   aria-hidden
                 />
-              </Link>
-            );
+            </>;
+            if (priority.kind === "loan" || priority.kind === "upcoming") {
+              return (
+                <PriorityDialog key={priority.kind} title={priority.kind === "loan" ? "Préstamos vencidos" : "Pagos de los próximos 14 días"} trigger={trigger} className={className}>
+                  <ul className="divide-y">
+                    {priority.kind === "loan" ? overdueLoans.map((loan) => (
+                      <li key={loan.id} className="grid gap-2 py-3">
+                        <p className="font-semibold">{loan.debtor}</p>
+                        <p className="text-expense">Pendiente {money.format(loan.pending)}</p>
+                        {loan.expected_payment_date && <p>Venció el {day.format(new Date(`${loan.expected_payment_date}T00:00:00Z`))}</p>}
+                        <p className="text-muted-foreground">Prestado {money.format(loan.amount)} · Abonado {money.format(loan.recovered)}</p>
+                        {loan.notes && <p className="whitespace-pre-wrap break-words">{loan.notes}</p>}
+                      </li>
+                    )) : upcomingPayments.map((item) => (
+                      <li key={`${item.kind}-${item.id}-${item.date}`} className="grid gap-1 py-3">
+                        <div className="flex justify-between gap-3">
+                          <p className="min-w-0 break-words font-semibold">{item.name}</p>
+                          <strong className="shrink-0 tabular-nums">{money.format(Math.abs(item.amount))}</strong>
+                        </div>
+                        <p className="text-muted-foreground">{day.format(new Date(`${item.date}T00:00:00Z`))} · {item.kind === "card" ? "Pago de tarjeta" : "Pago recurrente"}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </PriorityDialog>
+              );
+            }
+            return <Link key={priority.kind} href={priority.href} className={className}>{trigger}</Link>;
           })}
         </div>
       </section>

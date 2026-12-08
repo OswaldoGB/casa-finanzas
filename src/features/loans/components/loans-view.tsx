@@ -15,6 +15,7 @@ import {
 } from "@/features/loans/components/loan-forms";
 import Link from "next/link";
 import { LoadedLoanItems } from "./loaded-loan-items";
+import { LoanRepaymentHistory } from "./loan-repayment-history";
 import { LoanDisclosure } from "./loan-disclosure";
 import { useSearchParams } from "next/navigation";
 import { formatUSD } from "@/lib/format";
@@ -251,6 +252,7 @@ function LoanCard({
           {data.canEdit && !owed && <WriteOffLoanForm loan={loan} />}
         </>
       )}
+      <LoanRepaymentHistory id={loan.id} name={person?.name ?? loan.debtor} timezone={data.timezone} borrowed={owed} />
       {data.canOperate && <DeleteLoanForm loan={loan} />}
     </article>
   );
