@@ -42,7 +42,7 @@ function Tab({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-w-0 flex-col items-center gap-0.5 px-1 py-2 text-[11px]",
+        "nav-current flex min-w-0 flex-col items-center gap-0.5 px-1 py-2 text-[11px]",
         active ? "text-primary" : "text-muted-foreground",
       )}
     >

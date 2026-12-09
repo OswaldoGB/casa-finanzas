@@ -22,15 +22,12 @@ html {
   scroll-behavior: smooth;
 }
 
-/* ── Movimiento ────────────────────────────────────────────────────────────
-   Navegación: View Transitions (React <ViewTransition> en (app)/layout).
-   Navegadores sin soporte usan la entrada CSS de siempre. Todo se apaga con
-   prefers-reduced-motion. */
+/* El layout conserva la navegación mientras entra el contenido de la ruta. */
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --motion-overlay-in: 220ms;
-  --motion-overlay-out: 145ms;
+  --motion-overlay-in: 320ms;
+  --motion-overlay-out: 185ms;
 }
 
 ::view-transition {
@@ -38,18 +35,7 @@ html {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(.page-exit) {
-    animation: page-out 115ms var(--ease-in) both;
-  }
-  ::view-transition-new(.page-enter) {
-    animation: page-in 220ms var(--ease-out) 20ms both;
-  }
-
-  @supports not (view-transition-class: page-enter) {
-    #main-content > * {
-      animation: cozy-page-enter 280ms var(--ease-out);
-    }
-  }
+  .page-arrival { animation: page-in 300ms var(--ease-out) both; }
 
   /* Entrada escalonada de tarjetas/filas: añade .stagger al contenedor. */
   .stagger > :nth-child(-n + 4) {
@@ -58,7 +44,8 @@ html {
   .stagger > :nth-child(2) { animation-delay: 18ms; }
   .stagger > :nth-child(3) { animation-delay: 36ms; }
   .stagger > :nth-child(4) { animation-delay: 54ms; }
-  .tab-arrival { animation: cozy-fade-in 170ms var(--ease-out) both; }
+  .tab-arrival { animation: cozy-tab-in 235ms var(--ease-out) both; }
+  .nav-current[aria-current="page"] > svg { animation: cozy-nav-in 290ms var(--ease-out); }
 
   :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-state="open"] {
     animation: cozy-dialog-in var(--motion-overlay-in) var(--ease-out) both;
@@ -73,11 +60,11 @@ html {
     animation: cozy-fade-out var(--motion-overlay-out) var(--ease-in) both;
   }
 
-  [data-slot="sheet-content"][data-side="left"] { --sheet-from-x: -24px; }
-  [data-slot="sheet-content"][data-side="right"] { --sheet-from-x: 24px; }
-  [data-slot="sheet-content"][data-side="bottom"] { --sheet-from-y: 22px; }
-  [data-slot="sheet-content"][data-side="top"] { --sheet-from-y: -22px; }
-  [data-slot="sheet-content"][data-state="open"] { animation: cozy-sheet-in 245ms var(--ease-out) both; }
+  [data-slot="sheet-content"][data-side="left"] { --sheet-from-x: -56px; }
+  [data-slot="sheet-content"][data-side="right"] { --sheet-from-x: 56px; }
+  [data-slot="sheet-content"][data-side="bottom"] { --sheet-from-y: 48px; }
+  [data-slot="sheet-content"][data-side="top"] { --sheet-from-y: -48px; }
+  [data-slot="sheet-content"][data-state="open"] { animation: cozy-sheet-in 310ms var(--ease-out) both; }
   [data-slot="sheet-content"][data-state="closed"] { animation: cozy-sheet-out 155ms var(--ease-in) both; }
   [data-slot="popover-content"][data-state="open"] { animation: cozy-fade-in 145ms var(--ease-out) both; }
   [data-slot="popover-content"][data-state="closed"] { animation: cozy-fade-out 105ms var(--ease-in) both; }
@@ -141,23 +128,26 @@ html {
 
 @keyframes cozy-fade-in { from { opacity: 0; } }
 @keyframes cozy-fade-out { to { opacity: 0; } }
-@keyframes cozy-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
-@keyframes cozy-dialog-out { to { opacity: 0; transform: translateY(4px) scale(0.99); } }
+@keyframes cozy-dialog-in {
+  0% { opacity: 0; transform: translateY(24px) scale(0.95); }
+  73% { opacity: 1; transform: translateY(-2px) scale(1.005); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes cozy-dialog-out { to { opacity: 0; transform: translateY(13px) scale(0.97); } }
+@keyframes cozy-tab-in { from { opacity: 0; translate: 9px 4px; } }
+@keyframes cozy-nav-in {
+  0% { transform: translateY(2px) scale(0.86); }
+  65% { transform: translateY(-2px) scale(1.08); }
+}
 @keyframes cozy-sheet-in { from { opacity: 0; transform: translate(var(--sheet-from-x, 0px), var(--sheet-from-y, 0px)); } }
 @keyframes cozy-sheet-out { to { opacity: 0; transform: translate(var(--sheet-from-x, 0px), var(--sheet-from-y, 0px)); } }
-
-@keyframes page-out {
-  to {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
 
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    translate: 0 14px;
   }
+  to { opacity: 1; translate: none; }
 }
 
 @keyframes check-pop {
