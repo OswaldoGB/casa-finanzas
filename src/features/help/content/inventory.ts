@@ -55,5 +55,9 @@ export default {
         "Desde **Compras próximas**, al marcar **Ya lo compré**, puedes agregar el artículo aquí automáticamente.",
       ],
     },
+    {
+      title: "Registrar consumo en móvil",
+      text: "En el detalle del artículo, el botón central abre **Registrar consumo** si hay un solo envase en uso. Si tienes varios envases disponibles, te lleva a elegir uno. Si toca reponer, abre **Agregar envases**.",
+    },
   ],
 } satisfies Manual;

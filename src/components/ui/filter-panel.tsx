@@ -1,9 +1,15 @@
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 
-export function FilterPanel({ children }: { children: ReactNode }) {
+export function FilterPanel({
+  children,
+  id,
+}: {
+  children: ReactNode;
+  id?: string;
+}) {
   return (
-    <details className="group bg-card rounded-xl border">
+    <details id={id} className="group bg-card rounded-xl border">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
         <SlidersHorizontal className="size-4" aria-hidden />
         Filtros

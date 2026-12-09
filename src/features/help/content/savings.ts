@@ -87,5 +87,18 @@ export default {
         "Si no te alcanza a una quincena, el monto se recalcula: lo que falta se reparte entre los días de pago que quedan.",
       ],
     },
+    {
+      title: "Provisiones ligadas a ingresos (previsto)",
+      text: "El plan es poder apartar un monto fijo o porcentaje cuando confirmes una quincena, o repartir lo que falta para llegar a una fecha objetivo. El aviso y el aporte automático serán configurables.",
+      tips: [
+        "Súper del mes: por ejemplo, apartar $100 por quincena para llegar a $200. Emergencias: acumular hasta un tope. Mantenimiento: ahorrar para una fecha o servicio.",
+        "El apartado dentro de la misma cuenta deja el saldo bancario igual y reduce lo disponible. Registra la compra en Movimientos y cárgala a la meta para usar lo reservado.",
+        "Por ahora puedes usar el monto sugerido y aportar manualmente. El calendario actual de reservas es independiente de los ingresos programados.",
+      ],
+    },
+    {
+      title: "Ver el viaje o proyecto de una meta",
+      text: "Si la meta está vinculada, toca el nombre del viaje o proyecto en su ficha para abrirlo. Para asociar o cambiar la meta, abre **Financiación** desde el viaje o proyecto.",
+    },
   ],
 } satisfies Manual;

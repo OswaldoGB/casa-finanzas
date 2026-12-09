@@ -46,7 +46,7 @@ export const projectionInputSchema = z.object({
       account_id: z.string().nullable(),
       destination_account_id: z.string().nullable(),
       category_id: z.string().nullable(),
-      frequency: z.enum(["weekly", "biweekly", "monthly", "yearly"]),
+      frequency: z.enum(["weekly", "biweekly", "monthly", "yearly", "early_payday"]),
       interval_count: z.number().int().positive(),
       start_date: z.string().date(),
       end_date: z.string().date().nullable(),

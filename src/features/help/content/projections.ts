@@ -47,5 +47,12 @@ export default {
         "Para una proyección más fiel, registra tus ingresos y pagos fijos como recurrentes y mantén al día tus presupuestos.",
       ],
     },
+    {
+      title: "Usar el calendario",
+      text: "Podrás ver las quincenas activas en la proyección del período. En móvil, el botón central te lleva a **¿Y si…?** para simular un ingreso o gasto.",
+      tips: [
+        "Los abonos staged programados y el calendario diario de caja están previstos. La proyección actual considera las obligaciones de tarjeta, cuotas y recurrentes según sus reglas.",
+      ],
+    },
   ],
 } satisfies Manual;

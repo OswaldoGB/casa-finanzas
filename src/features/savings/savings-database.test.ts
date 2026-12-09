@@ -545,6 +545,18 @@ describe("gastos cargados a una meta", () => {
     // Borrar el gasto cargado también deshace el retiro.
     await db.query("select redeem_goal_expense($1,$2)", [trip, maleta]);
     expect(await balance()).toBe(180);
+    const project = (await db.query<{ id: string }>(
+      "insert into projects(household_id,created_by,name,budget) values ($1,$2,'Viaje vinculado',1000) returning id",
+      [home, user],
+    )).rows[0].id;
+    await db.query("insert into project_savings_goals values ($1,$2,$3)", [project, trip, home]);
+    await db.query("select assign_goal_expenses_to_project($1,array[$2::uuid])", [project, maleta]);
+    await db.query("select assign_goal_expenses_to_project($1,array[$2::uuid])", [project, maleta]);
+    expect((await db.query("select id, amount::text from transactions where project_id=$1", [project])).rows)
+      .toEqual([{ id: maleta, amount: "120.00" }]);
+    expect(await balance()).toBe(180);
+    await db.query("delete from project_savings_goals where project_id=$1", [project]);
+    expect((await db.query("select id from transactions where project_id=$1", [project])).rows).toEqual([{ id: maleta }]);
     await db.query("delete from transactions where id=$1", [maleta]);
     expect(await balance()).toBe(300);
     const left = await db.query<{ n: number }>("select count(*)::int n from savings_goal_expenses where goal_id=$1", [trip]);
@@ -560,4 +572,40 @@ describe("gastos cargados a una meta", () => {
     const snap = (await db.query<{ s: { id: string; balance: number; spent: number }[] }>("select savings_snapshot('savings') s")).rows[0].s;
     expect(snap.find((g) => g.id === trip)).toMatchObject({ balance: 50, spent: 250 });
   });
+});
+it("conserva la ocurrencia al confirmar con otra fecha y mantiene el calendario quincenal en SQL", async () => {
+  const days = await db.query<{ normal: string; leap: string; january: string }>(`
+    select next_occurrence_date('2027-02-14','2027-01-14','early_payday',1)::text normal,
+      next_occurrence_date('2028-02-14','2028-01-14','early_payday',1)::text leap,
+      next_occurrence_date('2027-12-30','2027-01-14','early_payday',1)::text january
+  `);
+  expect(days.rows[0]).toEqual({ normal: "2027-02-27", leap: "2028-02-28", january: "2028-01-14" });
+  await db.exec("begin");
+  try {
+    const account = (await db.query<{ id: string }>(
+      "insert into accounts(household_id,created_by,name,type) values ($1,$2,'Cuenta quincena','checking') returning id",
+      [home, user],
+    )).rows[0].id;
+    const category = (await db.query<{ id: string }>(
+      "select id from categories where household_id=$1 and type='income' limit 1", [home],
+    )).rows[0].id;
+    const rule = (await db.query<{ id: string }>(
+      `insert into recurring_rules(household_id,created_by,name,type,amount,account_id,category_id,frequency,start_date,next_run_date,mode)
+       values ($1,$2,'Quincena','income',100,$3,$4,'early_payday','2027-02-14','2027-02-14','confirm') returning id`,
+      [home, user, account, category],
+    )).rows[0].id;
+    const insert = () => db.query<{ id: string }>(
+      `insert into transactions(household_id,created_by,type,amount,account_id,category_id,recurring_rule_id,date,status)
+       values ($1,$2,'income',100,$3,$4,$5,'2027-02-14','pending') returning id`,
+      [home, user, account, category, rule],
+    );
+    const movement = (await insert()).rows[0].id;
+    const updated = await db.query<{ recurring_on: string }>(
+      "update transactions set date='2027-02-16',status='posted',amount=105 where id=$1 returning recurring_on::text", [movement],
+    );
+    expect(updated.rows[0].recurring_on).toBe("2027-02-14");
+    await expect(insert()).rejects.toMatchObject({ code: "23505" });
+  } finally {
+    await db.exec("rollback");
+  }
 });

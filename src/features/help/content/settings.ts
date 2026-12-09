@@ -45,11 +45,13 @@ export default {
       steps: [
         "Abre **Crear recurrente**.",
         "Llena **Nombre**, **Monto USD**, **Tipo**, la cuenta, la **Categoría** y el **Método de pago**.",
-        "Elige **Frecuencia** (**Semanal**, **Quincenal**, **Mensual** o **Anual**) y **Cada cuántos períodos**.",
+        "Elige **Frecuencia** (**Semanal**, **Cada 14 días**, **Quincena anticipada**, **Mensual** o **Anual**) y **Cada cuántos períodos**.",
         "En **Registro** elige **Pendiente de confirmar** o **Automático**.",
         "Pon el **Inicio** y, si quieres, **Fin (opcional)**. Toca **Crear recurrente**.",
       ],
       tips: [
+        "Para tu sueldo u honorarios, crea una regla por ingreso. **Quincena anticipada** programa el día 14 y el penúltimo día del mes.",
+        "Si eliges confirmar, puedes corregir la fecha y el monto al publicar el movimiento.",
         "Los automáticos se registran al vencer; los demás quedan pendientes de confirmar.",
         "Cada recurrente muestra su próxima fecha y si está **Activo** o **Inactivo**. Ábrelo para editarlo, **Desactivar** o **Eliminar**.",
       ],

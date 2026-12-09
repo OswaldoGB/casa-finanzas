@@ -454,6 +454,7 @@ export function CreditCardDetail(props: Props) {
             ) : canTransact && !settled ? (
               <button
                 className={primary}
+                id="mobile-card-payment"
                 onClick={() => setModal({ type: "payment" })}
               >
                 <ArrowUpRight className="size-4" />
@@ -474,6 +475,7 @@ export function CreditCardDetail(props: Props) {
             {canTransact && (settled || !cut.confirmed) && (
               <button
                 className={button}
+                id="mobile-card-payment"
                 onClick={() => setModal({ type: "payment" })}
               >
                 Registrar otro pago

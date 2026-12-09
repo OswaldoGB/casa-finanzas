@@ -30,7 +30,7 @@ export const recurringRuleSchema = z
     paymentMethodId: optionalId,
     description: z.string().trim().max(240),
     notes: z.string().trim().optional(),
-    frequency: z.enum(["weekly", "biweekly", "monthly", "yearly"]),
+    frequency: z.enum(["weekly", "biweekly", "monthly", "yearly", "early_payday"]),
     intervalCount: z.coerce.number().int().min(1).max(100),
     startDate: date,
     endDate: optionalDate,

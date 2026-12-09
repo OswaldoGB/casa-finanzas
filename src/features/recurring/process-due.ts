@@ -73,6 +73,7 @@ export async function processRecurringForHousehold(
         loan_id: rule.loan_id,
         savings_goal_id: rule.savings_goal_id,
         recurring_rule_id: rule.id,
+        recurring_on: occurrence.date,
       });
       if (insertError) {
         if (insertError.code !== "23505") throw insertError;
@@ -80,7 +81,9 @@ export async function processRecurringForHousehold(
           .from("transactions")
           .select("id")
           .eq("recurring_rule_id", rule.id)
-          .eq("date", occurrence.date)
+          .or(
+            `recurring_on.eq.${occurrence.date},and(recurring_on.is.null,date.eq.${occurrence.date})`,
+          )
           .maybeSingle();
         if (lookupError) throw lookupError;
         if (!existing) throw insertError;

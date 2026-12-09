@@ -93,5 +93,17 @@ export default {
         "Con **Descargar CSV** o **Descargar Excel** exportas tus cuentas.",
       ],
     },
+    {
+      title: "Programar abonos staged (previsto)",
+      text: "El plan permitirá marcar una compra registrada como staged, asignarle abonos con fechas y verlos en Proyecciones. La fecha de pago del banco tendrá prioridad sobre la estimada.",
+      tips: [
+        "Una compra de $150 con dos abonos de $75 sigue siendo un solo gasto. Al confirmar cada pago se reduce el pendiente de la compra.",
+        "Se podrá aplicar un pago de tarjeta que ya registraste. Mientras tanto, usa **Abonos → Seguir compra** para registrar pagos manualmente.",
+      ],
+    },
+    {
+      title: "Botón central en móvil",
+      text: "En Billetera crea una cuenta o tarjeta. En la pantalla de una tarjeta con permiso de pago, abre **Registrar pago**. En otros detalles, abre **Buscar**.",
+    },
   ],
 } satisfies Manual;

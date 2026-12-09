@@ -53,5 +53,9 @@ export default {
         "Los proyectos archivados ya no aparecen al elegir proyecto en un movimiento nuevo.",
       ],
     },
+    {
+      title: "Vincular una meta de ahorro",
+      text: "Abre **Financiación** en el proyecto y elige una meta. Puedes revisar los gastos ya cargados a la meta para asignarlos al proyecto. Si alguno pertenece a otro proyecto, aparecerá identificado.",
+    },
   ],
 } satisfies Manual;

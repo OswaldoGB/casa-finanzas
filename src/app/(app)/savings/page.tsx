@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ExportButtons } from "@/features/exports/components/export-buttons";
 import { unredeemGoalExpense } from "@/features/savings/actions";
 import { getSavings } from "@/features/savings/queries";
@@ -37,6 +38,7 @@ export default async function SavingsPage() {
             data.goals.map((goal) => {
               // Avance = lo aportado; lo gastado en la meta no la hace retroceder.
               const saved = contributed(goal);
+              const project = data.goalProjects.get(goal.id);
               const percent = Math.min(
                 100,
                 Math.max(0, (saved / goal.target_amount) * 100),
@@ -89,6 +91,7 @@ export default async function SavingsPage() {
                           : "Meta de ahorro"}
                       </p>
                       <h2 className="mt-1 font-semibold">{goal.name}</h2>
+                      {project && <Link href={`/projects/${project.id}`} className="text-primary text-xs underline">{project.name}</Link>}
                       <p className="text-sm">{percent.toFixed(0)}%</p>
                     </div>
                   </div>

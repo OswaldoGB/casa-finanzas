@@ -208,7 +208,7 @@ export function ProjectionView({ input }: { input: ProjectionInput }) {
         </div>
       </section>
       <section className="bg-card rounded-2xl border p-5">
-        <h2 className="font-semibold">¿Y si…?</h2>
+        <h2 id="projection-scenario" tabIndex={-1} className="font-semibold">¿Y si…?</h2>
         <p className="text-muted-foreground mt-1 text-sm">
           Agrega un ingreso o gasto de prueba. Este escenario no se guarda.
         </p>

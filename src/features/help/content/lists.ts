@@ -78,5 +78,9 @@ export default {
         "Los artículos ya pagados no se pueden editar ni desmarcar.",
       ],
     },
+    {
+      title: "Artículos y movimientos",
+      text: "En el detalle de una lista editable, el botón central te lleva a **Agregar artículo**. Al registrar una compra, los renglones con precio se pueden consultar en el movimiento del ticket.",
+    },
   ],
 } satisfies Manual;

@@ -74,7 +74,9 @@ export default async function AppLayout({
         />
       </Suspense>
       {detail}
-      <BottomNav role={profile.role} permissions={permissions} />
+      <Suspense>
+        <BottomNav role={profile.role} permissions={permissions} />
+      </Suspense>
     </SidebarProvider>
   );
 }

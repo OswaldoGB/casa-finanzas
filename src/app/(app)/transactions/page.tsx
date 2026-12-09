@@ -6,7 +6,7 @@ import { QuickEntry } from "@/features/transactions/components/quick-entry";
 import { TransactionDialog } from "@/features/transactions/components/transaction-dialog";
 import { BulkToolbar } from "@/features/transactions/components/bulk-toolbar";
 import { CategoryIcon } from "@/features/catalogs/components/category-icon";
-import { confirmTransaction } from "@/features/transactions/actions";
+import { ConfirmScheduledMovement } from "@/features/transactions/components/confirm-scheduled-movement";
 import {
   getTransactionOptions,
   getTransactions,
@@ -290,7 +290,9 @@ export default async function TransactionsPage({
                             prefetch={false}
                             className="block truncate text-sm font-medium hover:underline"
                           >
-                            {item.display || item.description || label[item.type]}
+                            {item.display ||
+                              item.description ||
+                              label[item.type]}
                           </Link>
                           <p className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
                             <span
@@ -337,12 +339,16 @@ export default async function TransactionsPage({
                             {money.format(Number(item.amount))}
                           </span>
                           {item.status === "pending" && options.canEdit && (
-                            <form action={confirmTransaction}>
-                              <input type="hidden" name="id" value={item.id} />
-                              <button className="text-primary text-xs font-medium underline">
-                                Confirmar
-                              </button>
-                            </form>
+                            <ConfirmScheduledMovement
+                              id={item.id}
+                              date={item.date}
+                              amount={Number(item.amount)}
+                              editable={[
+                                "income",
+                                "expense",
+                                "transfer",
+                              ].includes(item.type)}
+                            />
                           )}
                         </div>
                       </li>

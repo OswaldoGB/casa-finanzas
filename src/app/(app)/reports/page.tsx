@@ -84,7 +84,7 @@ export default async function ReportsPage({
             Entiende cómo entra y sale el dinero del hogar.
           </p>
         </div>
-        <FilterPanel>
+        <FilterPanel id="report-filters">
           <Form action="/reports" className="flex flex-wrap items-end gap-2">
             <label className="grid gap-1 text-xs" htmlFor="report-from">
               Desde

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextRecurringDate } from "./recurrence";
+import { firstEarlyPayday, nextRecurringDate } from "./recurrence";
 
 describe("nextRecurringDate", () => {
   it("advances weekly and biweekly dates by the requested interval", () => {
@@ -9,6 +9,17 @@ describe("nextRecurringDate", () => {
     expect(nextRecurringDate("2026-09-27", "2026-09-27", "biweekly", 2)).toBe(
       "2026-10-25",
     );
+  });
+
+  it("uses the 14th and the penultimate day, including leap years", () => {
+    expect(firstEarlyPayday("2027-02-15")).toBe("2027-02-27");
+    expect(firstEarlyPayday("2027-02-14")).toBe("2027-02-14");
+    expect(
+      nextRecurringDate("2028-02-14", "2028-02-14", "early_payday", 1),
+    ).toBe("2028-02-28");
+    expect(
+      nextRecurringDate("2027-12-30", "2027-01-14", "early_payday", 1),
+    ).toBe("2028-01-14");
   });
 
   it("clamps a month-end date, then restores the original day", () => {

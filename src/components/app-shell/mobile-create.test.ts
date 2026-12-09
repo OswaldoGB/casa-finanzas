@@ -38,3 +38,18 @@ it("conserva el movimiento como acción rápida fuera de un módulo de creación
     module: "transactions",
   });
 });
+
+it("respeta la pestaña de deudas y apunta al formulario de la vista actual", () => {
+  expect(getMobileCreateAction("/loans", "debo")).toMatchObject({
+    href: "/loans?tab=debo#new-loan",
+    label: "Nueva deuda",
+    target: "new-loan",
+  });
+});
+
+it("ofrece utilidades de lectura y deja los detalles sin acción propia a Buscar", () => {
+  expect(getMobileCreateAction("/reports")?.utility).toBe("filters");
+  expect(getMobileCreateAction("/projections")?.utility).toBe("scenario");
+  expect(getMobileCreateAction("/accounts/example")).toBeUndefined();
+  expect(getMobileCreateAction("/settings")).toBeUndefined();
+});

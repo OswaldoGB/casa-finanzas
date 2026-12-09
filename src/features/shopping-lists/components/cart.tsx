@@ -354,7 +354,7 @@ export function ShoppingCart({
         </section>
         <aside className="min-w-0 space-y-4">
           {editable && (
-            <section className="bg-card rounded-2xl border p-5">
+            <section id="mobile-list-item" className="bg-card rounded-2xl border p-5">
               <h2 className="mb-4 font-semibold">Agregar artículo</h2>
               <ItemForm
                 listId={list.id}

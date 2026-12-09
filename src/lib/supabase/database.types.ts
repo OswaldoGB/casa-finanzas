@@ -154,16 +154,31 @@ type Overrides = {
   >;
   save_trip: NullableArgs<Functions["save_trip"], "p_project_id">;
 };
+type ProjectSavingsLink = { project_id: string; goal_id: string; household_id: string };
+
 export type Database = Omit<GeneratedDatabase, "public"> & {
   public: Omit<GeneratedDatabase["public"], "Functions" | "Tables"> & {
     Tables: GeneratedDatabase["public"]["Tables"] &
       ReminderTables &
       InventoryTables &
-      LoanPurchaseTables & { loan_people: LoanPeopleTable };
+      LoanPurchaseTables & {
+        loan_people: LoanPeopleTable;
+        project_savings_goals: {
+          Row: ProjectSavingsLink;
+          Insert: ProjectSavingsLink;
+          Update: Partial<ProjectSavingsLink>;
+          Relationships: [];
+        };
+      };
     Functions: Omit<Functions, keyof Overrides> &
       Overrides &
       ReminderFunctions &
       InventoryFunctions &
-      LoanPeopleFunctions;
+      LoanPeopleFunctions & {
+        assign_goal_expenses_to_project: {
+          Args: { p_project_id: string; p_expense_ids: string[] };
+          Returns: number;
+        };
+      };
   };
 };

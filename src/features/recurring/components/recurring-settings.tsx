@@ -208,7 +208,8 @@ function RuleForm({
           defaultValue={current?.frequency ?? "monthly"}
         >
           <option value="weekly">Semanal</option>
-          <option value="biweekly">Quincenal</option>
+          <option value="biweekly">Cada 14 días</option>
+          <option value="early_payday">Quincena anticipada · 14 y penúltimo día</option>
           <option value="monthly">Mensual</option>
           <option value="yearly">Anual</option>
         </select>

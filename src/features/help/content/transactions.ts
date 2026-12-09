@@ -64,5 +64,13 @@ export default {
         "Solo puedes registrar o editar si tienes permiso de edición en Movimientos.",
       ],
     },
+    {
+      title: "Confirmar un movimiento programado",
+      text: "Cuando una regla está en **Pendiente de confirmar**, el movimiento aparece como pendiente en el listado. Toca **Confirmar**, revisa la fecha y el monto reales y vuelve a confirmar para publicar el movimiento y afectar la cuenta.",
+    },
+    {
+      title: "Registrar compras con ítems",
+      text: "En un gasto puedes indicar el lugar, adjuntar un comprobante y agregar ítems con cantidad y precio. Toca **Usar total de ítems** si quieres llenar el monto con la suma. En móvil, el botón central vuelve a abrir **Nuevo movimiento** al tocarlo de nuevo.",
+    },
   ],
 } satisfies Manual;

@@ -44,5 +44,9 @@ export default {
         "La gráfica de patrimonio queda vacía si aún no tienes cuentas creadas.",
       ],
     },
+    {
+      title: "Acceso rápido en móvil",
+      text: "El botón central abre **Filtros** para elegir el período. Los comparativos por categoría contra el período anterior y el desglose desde cada categoría están previstos.",
+    },
   ],
 } satisfies Manual;

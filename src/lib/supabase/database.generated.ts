@@ -1263,7 +1263,13 @@ export type Database = {
           id?: string;
           withdrawal_transaction_id?: string;
         };
-        Relationships: [];
+        Relationships: [{
+          foreignKeyName: "savings_goal_expenses_expense_transaction_id_household_id_fkey";
+          columns: ["expense_transaction_id", "household_id"];
+          isOneToOne: true;
+          referencedRelation: "transactions";
+          referencedColumns: ["id", "household_id"];
+        }];
       };
       savings_goals: {
         Row: {
@@ -1752,6 +1758,7 @@ export type Database = {
           notes: string | null;
           payment_method_id: string | null;
           project_id: string | null;
+          recurring_on: string | null;
           recurring_rule_id: string | null;
           savings_goal_id: string | null;
           status: Database["public"]["Enums"]["transaction_status"];
@@ -1776,6 +1783,7 @@ export type Database = {
           notes?: string | null;
           payment_method_id?: string | null;
           project_id?: string | null;
+          recurring_on?: string | null;
           recurring_rule_id?: string | null;
           savings_goal_id?: string | null;
           status?: Database["public"]["Enums"]["transaction_status"];
@@ -1800,6 +1808,7 @@ export type Database = {
           notes?: string | null;
           payment_method_id?: string | null;
           project_id?: string | null;
+          recurring_on?: string | null;
           recurring_rule_id?: string | null;
           savings_goal_id?: string | null;
           status?: Database["public"]["Enums"]["transaction_status"];
@@ -2733,7 +2742,7 @@ export type Database = {
         | "reminders";
       payment_method_type: "cash" | "debit" | "credit" | "transfer" | "other";
       permission_level: "none" | "view" | "edit";
-      recurring_frequency: "weekly" | "biweekly" | "monthly" | "yearly";
+      recurring_frequency: "weekly" | "biweekly" | "monthly" | "yearly" | "early_payday";
       recurring_mode: "auto" | "confirm";
       transaction_status: "pending" | "posted";
       transaction_type:
@@ -2900,7 +2909,7 @@ export const Constants = {
       ],
       payment_method_type: ["cash", "debit", "credit", "transfer", "other"],
       permission_level: ["none", "view", "edit"],
-      recurring_frequency: ["weekly", "biweekly", "monthly", "yearly"],
+      recurring_frequency: ["weekly", "biweekly", "monthly", "yearly", "early_payday"],
       recurring_mode: ["auto", "confirm"],
       transaction_status: ["pending", "posted"],
       transaction_type: [

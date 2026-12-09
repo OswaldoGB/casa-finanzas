@@ -1,5 +1,7 @@
 "use server";
 
+import { z } from "zod";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireModule } from "@/features/permissions/queries";
@@ -206,7 +208,9 @@ export async function deleteTransaction(formData: FormData) {
     throw new Error(
       "Corrige el pago completo desde el historial de la tarjeta.",
     );
-  const linked = await supabase.rpc("assert_loan_purchases_removable", { p_ids: [parsed.data] });
+  const linked = await supabase.rpc("assert_loan_purchases_removable", {
+    p_ids: [parsed.data],
+  });
   if (linked.error) throw new Error(linked.error.message);
   const { data: attachments, error: attachmentsError } = await supabase
     .from("attachments")
@@ -232,22 +236,46 @@ export async function deleteTransaction(formData: FormData) {
   redirect("/transactions");
 }
 
-export async function confirmTransaction(formData: FormData) {
+export async function confirmTransaction(
+  _: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const { supabase, profile } = await requireModule("transactions", "edit");
-  const parsed = transactionIdSchema.safeParse(formData.get("id"));
-  if (!parsed.success) throw new Error("Movimiento inválido.");
-  const { data, error } = await supabase
+  const parsed = z
+    .object({
+      id: transactionIdSchema,
+      date: z.string().date().optional(),
+      amount: z
+        .string()
+        .regex(/^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$/)
+        .transform(Number)
+        .pipe(z.number().positive())
+        .optional(),
+    })
+    .safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Revisa la fecha y el importe." };
+  const { id, date, amount } = parsed.data;
+  const query = supabase
     .from("transactions")
-    .update({ status: "posted" })
-    .eq("id", parsed.data)
+    .update({ status: "posted", date, amount })
+    .eq("id", id)
     .eq("household_id", profile.household_id)
     .eq("status", "pending")
     .not("recurring_rule_id", "is", null)
-    .select("id")
-    .maybeSingle();
-  if (error || !data) throw new Error("No se pudo confirmar el movimiento.");
-  revalidatePath("/transactions");
-  revalidatePath("/accounts");
+    .select("id");
+  const { data, error } = await (
+    date || amount ? query.in("type", ["income", "expense", "transfer"]) : query
+  ).maybeSingle();
+  if (error || !data) return { error: "No se pudo confirmar el movimiento." };
+  for (const path of [
+    "/transactions",
+    "/accounts",
+    "/dashboard",
+    "/reports",
+    "/projections",
+  ])
+    revalidatePath(path);
+  return { ok: "Movimiento confirmado." };
 }
 
 export async function bulkTransactions(
@@ -311,7 +339,9 @@ export async function bulkTransactions(
     p_ids: ids.data,
   });
   if (financed.error) return { error: financed.error.message };
-  const linked = await supabase.rpc("assert_loan_purchases_removable", { p_ids: ids.data });
+  const linked = await supabase.rpc("assert_loan_purchases_removable", {
+    p_ids: ids.data,
+  });
   if (linked.error) return { error: linked.error.message };
   const attachments = await supabase
     .from("attachments")

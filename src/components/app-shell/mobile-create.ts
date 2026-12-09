@@ -4,6 +4,8 @@ export type MobileCreateAction = {
   href: string;
   label: string;
   module: ModuleName;
+  target?: string;
+  utility?: "filters" | "scenario";
 };
 
 const actions: [string, MobileCreateAction][] = [
@@ -28,6 +30,7 @@ const actions: [string, MobileCreateAction][] = [
     {
       href: "/transactions?new=1",
       label: "Registrar movimiento",
+      target: "new-transaction",
       module: "transactions",
     },
   ],
@@ -37,7 +40,12 @@ const actions: [string, MobileCreateAction][] = [
   ],
   [
     "/loans",
-    { href: "/loans#new-loan", label: "Nuevo préstamo", module: "loans" },
+    {
+      href: "/loans#new-loan",
+      label: "Nuevo préstamo",
+      module: "loans",
+      target: "new-loan",
+    },
   ],
   [
     "/savings",
@@ -48,6 +56,7 @@ const actions: [string, MobileCreateAction][] = [
     {
       href: "/inventory#new-inventory",
       label: "Nuevo artículo",
+      target: "new-inventory",
       module: "inventory",
     },
   ],
@@ -67,6 +76,87 @@ const fallback: MobileCreateAction = {
   module: "transactions",
 };
 
-export function getMobileCreateAction(pathname: string): MobileCreateAction {
-  return actions.find(([path]) => pathname.startsWith(path))?.[1] ?? fallback;
+export function getMobileCreateAction(
+  pathname: string,
+  tab?: string | null,
+): MobileCreateAction | undefined {
+  if (pathname === "/loans" && tab === "debo")
+    return {
+      href: "/loans?tab=debo#new-loan",
+      label: "Nueva deuda",
+      module: "loans",
+      target: "new-loan",
+    };
+  if (pathname === "/reports")
+    return {
+      href: "#report-filters",
+      label: "Abrir filtros",
+      module: "reports",
+      target: "report-filters",
+      utility: "filters",
+    };
+  if (pathname === "/projections")
+    return {
+      href: "#projection-scenario",
+      label: "Probar escenario",
+      module: "projections",
+      target: "projection-scenario",
+      utility: "scenario",
+    };
+  return (
+    actions.find(
+      ([path]) =>
+        pathname === path ||
+        ((path === "/reminders" || path === "/trips") &&
+          pathname.startsWith(`${path}/`)),
+    )?.[1] ?? (pathname === "/dashboard" ? fallback : undefined)
+  );
+}
+
+export function getMobileDetailActions(pathname: string): MobileCreateAction[] {
+  const [, section, id, extra] = pathname.split("/");
+  if (!id || id === "new" || extra) return [];
+  switch (section) {
+    case "accounts":
+      return [
+        {
+          href: "#mobile-card-payment",
+          target: "mobile-card-payment",
+          label: "Registrar pago",
+          module: "accounts",
+        },
+      ];
+    case "lists":
+      return [
+        {
+          href: "#mobile-list-item",
+          target: "mobile-list-item",
+          label: "Agregar artículo",
+          module: "shopping_lists",
+        },
+      ];
+    case "inventory":
+      return [
+        {
+          href: "#mobile-inventory-consumption",
+          target: "mobile-inventory-consumption",
+          label: "Registrar consumo",
+          module: "inventory",
+        },
+        {
+          href: "#mobile-inventory-choose-package",
+          target: "mobile-inventory-choose-package",
+          label: "Elegir envase",
+          module: "inventory",
+        },
+        {
+          href: "#mobile-inventory-packages",
+          target: "mobile-inventory-packages",
+          label: "Agregar envases",
+          module: "inventory",
+        },
+      ];
+    default:
+      return [];
+  }
 }

@@ -1,3 +1,4 @@
+import { ProjectFunding } from "@/features/projects/components/project-funding";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getProjects } from "@/features/projects/queries";
@@ -44,6 +45,7 @@ export default async function ProjectPage({
         ))}
       </div>
       <p>{project.description}</p>
+      <ProjectFunding id={id} budget={project.budget} spent={project.spent} />
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
         <section className="bg-card rounded-2xl border p-5">
           <h2 className="mb-3 font-semibold">Gastos vinculados</h2>

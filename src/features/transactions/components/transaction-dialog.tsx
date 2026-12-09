@@ -71,6 +71,7 @@ export function TransactionDialog({
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <button
+          id={!editing ? "new-transaction" : undefined}
           type="button"
           aria-label={editing ? "Editar movimiento" : "Nuevo movimiento"}
           title={editing ? "Editar movimiento" : "Nuevo movimiento"}

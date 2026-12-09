@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/features/permissions/queries";
 import type { FormState } from "@/features/auth/schemas";
+import { firstEarlyPayday } from "@/features/finance/recurrence";
 import { recurringRuleSchema } from "./schemas";
 
 const idSchema = z.string().uuid();
@@ -61,7 +62,7 @@ export async function saveRecurringRule(
     id?.success
       ? supabase
           .from("recurring_rules")
-          .select("id,start_date,next_run_date")
+          .select("id,start_date,next_run_date,frequency")
           .eq("id", id.data)
           .eq("household_id", profile.household_id)
           .maybeSingle()
@@ -93,8 +94,13 @@ export async function saveRecurringRule(
 
   const nextRunDate =
     currentResult.data?.start_date === value.startDate
-      ? currentResult.data.next_run_date
-      : value.startDate;
+      ? value.frequency === "early_payday" &&
+        currentResult.data.frequency !== value.frequency
+        ? firstEarlyPayday(currentResult.data.next_run_date)
+        : currentResult.data.next_run_date
+      : value.frequency === "early_payday"
+        ? firstEarlyPayday(value.startDate)
+        : value.startDate;
   const values = {
     name: value.name,
     type: value.type,
@@ -132,6 +138,8 @@ export async function saveRecurringRule(
         .single();
   if (result.error) return { error: "No se pudo guardar el recurrente." };
   revalidatePath("/settings");
+  revalidatePath("/dashboard");
+  revalidatePath("/projections");
   return { ok: "Recurrente guardado." };
 }
 

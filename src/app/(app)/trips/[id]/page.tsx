@@ -1,3 +1,5 @@
+import { tripTotals } from "@/features/trips/totals";
+import { ProjectFunding } from "@/features/projects/components/project-funding";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plane, MapPin, CalendarDays } from "lucide-react";
@@ -56,6 +58,7 @@ export default async function TripPage({
         </div>
       </header>
       <ExportButtons target="trips" filters={{ trip: id }} />
+      <ProjectFunding id={id} budget={snapshot.project.budget} spent={tripTotals(snapshot).real} />
       <TripWorkspace snapshot={snapshot} availableLists={choices?.data ?? []} />
     </div>
   );

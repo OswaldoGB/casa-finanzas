@@ -17,11 +17,11 @@ export default {
     },
     {
       title: "Lo importante ahora",
-      text: "Esta sección junta lo que merece una mirada hoy. Toca cualquier aviso para ir a la pantalla donde lo resuelves.",
+      text: "Esta sección junta lo que merece una mirada hoy. Toca un aviso para ver su detalle o abrir el módulo correspondiente.",
       tips: [
-        "Préstamos vencidos que aún te deben: te lleva a **Préstamos**.",
+        "Toca **Préstamos vencidos** para ver quién te debe, el saldo y la fecha de vencimiento.",
         "Presupuestos al límite (90% o más de lo disponible): te lleva a **Presupuestos**.",
-        "**El saldo previsto se vuelve negativo** o pagos próximos: te lleva a **Proyecciones**.",
+        "**Pagos próximos** abre los recurrentes y pagos de tarjeta de los próximos 14 días. **El saldo previsto se vuelve negativo** abre Proyecciones.",
         "Si no hay nada pendiente verás **Todo al día**.",
       ],
     },
@@ -49,6 +49,10 @@ export default {
         "El saldo previsto solo incluye lo que ya programaste; no considera gastos o ingresos que aún no registras como recurrentes.",
         "Toca el ícono del ojo en la barra superior para ocultar todos los montos antes de tomar una captura. Vuelve a tocarlo para mostrarlos.",
       ],
+    },
+    {
+      title: "Acciones rápidas en móvil",
+      text: "Toca el botón central para abrir el menú de acciones. Las opciones dependen de tus permisos. También puedes abrir **Buscar** desde ahí.",
     },
   ],
 } satisfies Manual;

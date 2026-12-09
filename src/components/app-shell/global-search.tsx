@@ -99,6 +99,7 @@ export function GlobalSearch({
   return (
     <>
       <Button
+        id="global-search-trigger"
         variant="outline"
         size="sm"
         className="ml-auto"

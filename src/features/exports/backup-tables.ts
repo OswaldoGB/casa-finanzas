@@ -16,6 +16,7 @@ export const BACKUP_TABLES = [
   "payment_methods",
   "profiles",
   "projects",
+  "project_savings_goals",
   "recurring_rules",
   "savings_goals",
   "shopping_items",

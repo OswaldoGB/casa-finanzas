@@ -55,8 +55,20 @@ export async function getSavings() {
       date: txById.get(l.expense_transaction_id)?.date ?? "",
     }))
     .sort((a, b) => b.date.localeCompare(a.date));
+  const projects = canAccess(profile.role, permissions, "projects", "view")
+    ? await Promise.all([
+        supabase.from("project_savings_goals").select("goal_id,project_id").eq("household_id", profile.household_id),
+        supabase.from("projects").select("id,name").eq("household_id", profile.household_id),
+      ])
+    : null;
+  const projectNames = new Map(projects?.[1].data?.map(({ id, name }) => [id, name]));
+  const goalProjects = new Map(projects?.[0].data?.flatMap(({ goal_id, project_id }) => {
+    const name = projectNames.get(project_id);
+    return name ? [[goal_id, { id: project_id, name }] as const] : [];
+  }));
   return {
     goalExpenses,
+    goalProjects,
     goals: savingsSnapshotSchema.parse(snapshot.data),
     accounts: accounts.data ?? [],
     expenses: expenses.data ?? [],

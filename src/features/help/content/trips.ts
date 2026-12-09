@@ -77,5 +77,13 @@ export default {
         "Quitar actividades, productos o conceptos no borra los movimientos ni los productos comprados.",
       ],
     },
+    {
+      title: "Financiar un viaje desde una meta",
+      text: "En el detalle del viaje, abre **Financiación → Vincular una meta**, elige una meta de Ahorros y guarda.",
+      tips: [
+        "En **Revisar gastos existentes**, selecciona los gastos de la meta que pertenecen al viaje. Se vinculan los movimientos originales.",
+        "Revisa presupuesto, aportado, gasto confirmado, disponible en la meta y cuánto falta financiar.",
+      ],
+    },
   ],
 } satisfies Manual;

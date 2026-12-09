@@ -63,5 +63,13 @@ export default {
         "Para registrar préstamos o abonos necesitas permiso de edición en Préstamos y en Movimientos. Para crear deudas basta el permiso de edición en Préstamos.",
       ],
     },
+    {
+      title: "Historial por préstamo y por persona",
+      text: "Toca **Ver abonos** para consultar fecha, cuenta, importe, quién lo registró y el desglose por ítem, si existe. En **Por persona**, abre la ficha y despliega **Saldados e incobrables** si buscas un préstamo cerrado.",
+      tips: [
+        "Al crear un préstamo puedes vincular compras con ítems y elegir cantidades. Se registra como ya incluido en el saldo.",
+        "Vincular compras a préstamos existentes, alertar por el vencimiento de su tarjeta y exportar estados por persona en PNG o PDF están previstos.",
+      ],
+    },
   ],
 } satisfies Manual;
