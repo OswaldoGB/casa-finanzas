@@ -40,6 +40,76 @@ const move = (type: string, amount: number) =>
     [home, user, type, amount, goal],
   );
 
+it("consolida avisos de tarjeta por corte, aplica la fecha del banco y suprime un corte saldado", async () => {
+  await db.exec("begin");
+  try {
+    const { rows: [card] } = await db.query<{ id: string }>(
+      `insert into accounts(household_id,created_by,name,type,credit_limit,statement_closing_day,payment_due_day)
+       values ($1,$2,'Tarjeta avisos','credit_card',500,7,25) returning id`, [home, user],
+    );
+    await db.query(
+      `insert into transactions(household_id,created_by,type,amount,date,account_id,category_id,staged_at_creation)
+       select $1,$2,'expense',25,d,$3,c.id,true from (values ('2026-12-04'::date),('2026-12-05')) as dates(d)
+       cross join lateral (select id from categories where household_id=$1 and type='expense' limit 1) c`,
+      [home, user, card.id],
+    );
+    const checkAt = async (today: string) => {
+      await db.query("select prepare_card_notifications($1::timestamptz)", [`${today}T15:00:00Z`]);
+      return (await db.query<{ condition_key: string }>(
+        "select condition_key from user_notifications where finance_card_id=$1 and is_active order by condition_key",
+        [card.id],
+      )).rows.map((row) => row.condition_key);
+    };
+    expect(await checkAt("2026-12-07")).toEqual(["cut"]);
+    expect(await checkAt("2026-12-18")).toEqual(["due:2026-12-25:7"]);
+    expect(await checkAt("2026-12-18")).toEqual(["due:2026-12-25:7"]);
+    const tracks = (await db.query<{ id: string }>(
+      "select id from card_purchase_tracks where card_id=$1 order by id", [card.id],
+    )).rows;
+    for (const track of tracks)
+      await db.query("select set_staged_purchase_cut($1,'2027-01-07')", [track.id]);
+    expect(await checkAt("2026-12-18")).toEqual([]);
+    expect(await checkAt("2027-01-07")).toEqual(["cut"]);
+    for (const track of tracks)
+      await db.query("select set_staged_purchase_cut($1,null)", [track.id]);
+    const { rows: [statement] } = await db.query<{ id: string }>(
+      "select upsert_card_statement(gen_random_uuid(),$1,'2026-12-07','2026-12-27',50) id", [card.id],
+    );
+    expect(await checkAt("2026-12-18")).toEqual([]);
+    expect(await checkAt("2026-12-25")).toEqual(["due:2026-12-27:2"]);
+    await db.query("update reminder_preferences set card_notice_days=array[0] where user_id=$1", [user]);
+    await db.query("insert into reminder_preferences(user_id,household_id,card_notice_days) values ($1,$2,array[0]) on conflict do nothing", [user, home]);
+    expect(await checkAt("2026-12-25")).toEqual([]);
+    expect(await checkAt("2026-12-27")).toEqual(["due:2026-12-27:0"]);
+    await db.query("update reminder_preferences set push_enabled=true where user_id=$1", [user]);
+    await db.query(
+      `insert into push_subscriptions(household_id,user_id,endpoint,keys,device_token_hash)
+       values ($1,$2,'https://fcm.googleapis.com/test','{}','fixture-card-notice')`,
+      [home, user],
+    );
+    await checkAt("2026-12-27");
+    const { rows: [claims] } = await db.query<{ jobs: { id: string; finance_card_id: string }[] }>(
+      "select claim_notification_deliveries(10,'2026-12-27 15:00Z') jobs",
+    );
+    expect(claims.jobs).toEqual([expect.objectContaining({ finance_card_id: card.id, reminder_id: null })]);
+    const { rows: [payment] } = await db.query<{ id: string }>(
+      "insert into card_payments(id,household_id,created_by,card_id,date) values (gen_random_uuid(),$1,$2,$3,'2026-12-27') returning id", [home, user, card.id],
+    );
+    await db.query(
+      "insert into card_statement_allocations(household_id,card_payment_id,statement_id,amount) values ($1,$2,$3,50)",
+      [home, payment.id, statement.id],
+    );
+    expect(await checkAt("2026-12-27")).toEqual([]);
+    expect((await db.query("select claim_notification_deliveries(10,'2026-12-27 15:05Z') jobs")).rows).toEqual([{ jobs: [] }]);
+    expect((await db.query("select status from notification_deliveries where id=$1", [claims.jobs[0].id])).rows).toEqual([{ status: "cancelled" }]);
+    expect((await db.query<{ totals: Record<string, number> }>(
+      "select staged_purchase_totals() totals",
+    )).rows[0].totals[card.id]).toBeUndefined();
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
 it("agrupa los saldos al corte y los pendientes de tarjeta sin cambiar sus valores", async () => {
   await db.exec("begin");
   try {
@@ -608,4 +678,302 @@ it("conserva la ocurrencia al confirmar con otra fecha y mantiene el calendario 
   } finally {
     await db.exec("rollback");
   }
+});
+
+it("compara categorías del período usando solo gastos e ingresos publicados del hogar", async () => {
+  await db.exec("begin");
+  try {
+    const account = (await db.query<{ id: string }>(
+      "insert into accounts(household_id,created_by,name,type) values ($1,$2,'Prueba reporte','checking') returning id",
+      [home, user],
+    )).rows[0].id;
+    const categories = (await db.query<{ id: string; type: string }>(
+      "select distinct on (type) id,type from categories where household_id=$1 order by type,id", [home],
+    )).rows;
+    const income = categories.find((category) => category.type === "income")!.id;
+    const expense = categories.find((category) => category.type === "expense")!.id;
+    const rule = (await db.query<{ id: string }>(
+      `insert into recurring_rules(household_id,created_by,name,type,amount,account_id,category_id,frequency,start_date,next_run_date,mode)
+       values ($1,$2,'Previsto','expense',50,$3,$4,'monthly','2027-03-05','2027-04-05','confirm') returning id`,
+      [home, user, account, expense],
+    )).rows[0].id;
+    await db.query(
+      `insert into transactions(household_id,created_by,type,amount,account_id,category_id,date,status,recurring_rule_id)
+       values ($1,$2,'expense',25.25,$3,$4,'2027-03-02','posted',null),
+              ($1,$2,'expense',50,$3,$4,'2027-03-05','pending',$6),
+              ($1,$2,'income',120,$3,$5,'2027-03-05','posted',null),
+              ($1,$2,'expense',150,$3,$4,'2027-04-01','posted',null)`,
+      [home, user, account, expense, income, rule],
+    );
+    const report = (await db.query<{ value: unknown }>(
+      "select report_period_comparison('2027-03-01','2027-03-31') value",
+    )).rows[0].value;
+    expect(report).toMatchObject({
+      income: 120, expense: 25.25, categories: [{ id: expense, amount: 25.25 }],
+    });
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
+it("vincula una compra a un préstamo existente sin cambiar sus abonos ni el saldo", async () => {
+  await db.exec("begin");
+  try {
+    const account = (await db.query<{ id: string }>(
+      "insert into accounts(household_id,created_by,name,type,opening_balance) values ($1,$2,'Compra vinculada','cash',100) returning id",
+      [home, user],
+    )).rows[0].id;
+    const category = (await db.query<{ id: string }>("select id from categories where household_id=$1 and type='expense' limit 1", [home])).rows[0].id;
+    const expense = (await db.query<{ id: string }>(
+      "insert into transactions(household_id,created_by,type,amount,date,account_id,category_id) values ($1,$2,'expense',50,'2026-12-09',$3,$4) returning id",
+      [home, user, account, category],
+    )).rows[0].id;
+    const loan = (await db.query<{ id: string }>(
+      "select loan_create_with_balance_effect('Amor',25,'2026-12-09',null,null,$1,true) id", [account],
+    )).rows[0].id;
+    await db.query("select loan_repay($1,5,'2026-12-09',$2)", [loan, account]);
+    await db.query("select save_loan_purchase_reference($1,$2,25,'2027-01-07')", [loan, expense]);
+    await db.query("select save_loan_purchase_reference($1,$2,20,'2027-01-07')", [loan, expense]);
+    expect((await db.query("select amount::text,closes_on::text from loan_purchase_references where loan_id=$1", [loan])).rows)
+      .toEqual([{ amount: "20.00", closes_on: "2027-01-07" }]);
+    expect((await db.query("select amount::text,recovered_amount::text from loans where id=$1", [loan])).rows)
+      .toEqual([{ amount: "25.00", recovered_amount: "5.00" }]);
+    expect((await db.query("select balance::text from account_balances() where account_id=$1", [account])).rows)
+      .toEqual([{ balance: "55.00" }]);
+    await db.query("select save_loan_purchase_reference($1,$2,null)", [loan, expense]);
+    expect((await db.query("select 1 from transactions where id=$1", [expense])).rows).toHaveLength(1);
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
+it("mantiene el gasto staged original y concilia el abono programado y un pago anterior sin duplicarlos", async () => {
+  await db.exec("begin");
+  try {
+    const [card, cash] = (await db.query<{ id: string }>(
+      `insert into accounts(household_id,created_by,name,type,opening_balance,credit_limit,statement_closing_day,payment_due_day)
+       values ($1,$2,'Visa staged','credit_card',0,1000,7,25),($1,$2,'Efectivo staged','cash',100,null,null,null) returning id`,
+      [home, user],
+    )).rows.map((row) => row.id);
+    const cat = (await db.query<{ id: string }>("select id from categories where household_id=$1 and type='expense' limit 1", [home])).rows[0].id;
+    await db.query(
+      `insert into transactions(household_id,created_by,type,amount,date,account_id,category_id,staged_at_creation)
+       values ($1,$2,'expense',50,'2026-12-01',$3,$4,true)`,
+      [home, user, card, cat],
+    );
+    const track = (await db.query<{ id: string }>("select id from card_purchase_tracks where card_id=$1 and staged", [card])).rows[0].id;
+    const staged = async () => (await db.query<{ totals: Record<string, number> }>("select staged_purchase_totals() totals")).rows[0].totals[card] ?? 0;
+    expect(await staged()).toBe(50);
+    const id = "00000000-0000-4000-8000-000000000081";
+    await db.query("select save_staged_purchase_plan($1,$2,$3,'2026-12-04',20)", [id, track, cash]);
+    expect(await staged()).toBe(50);
+    await db.query("select confirm_staged_purchase_plan($1,'2026-12-04')", [id]);
+    await db.query("select confirm_staged_purchase_plan($1,'2026-12-04')", [id]);
+    expect(await staged()).toBe(30);
+    expect((await db.query<{ rows: unknown[] }>("select project_staged_purchase_plans() rows")).rows[0].rows).toHaveLength(0);
+    const payment = "00000000-0000-4000-8000-000000000082";
+    await db.query("select pay_credit_card_and_settle($1,$2,'2026-12-05',$3)", [payment,card,JSON.stringify([{account_id:cash,amount:30}])]);
+    await db.query("select assign_existing_card_payment_to_purchase($1,$2,30)", [track,payment]);
+    await db.query("select assign_existing_card_payment_to_purchase($1,$2,30)", [track,payment]);
+    expect(await staged()).toBe(0);
+    expect((await db.query("select balance::text from account_balances() where account_id=$1", [cash])).rows)
+      .toEqual([{ balance: "50.00" }]);
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
+it("solo aparta de ingresos publicados y respeta el saldo libre y los reintentos", async () => {
+  await db.exec("begin");
+  try {
+    const bank = (await db.query<{ id: string }>(
+      "insert into accounts(household_id,created_by,name,type,opening_balance) values ($1,$2,'Banco provisión','checking',0) returning id",
+      [home,user],
+    )).rows[0].id;
+    const cat = (await db.query<{ id: string }>("select id from categories where household_id=$1 and type='income' limit 1", [home])).rows[0].id;
+    const income = (await db.query<{ id: string }>(
+      `insert into recurring_rules(household_id,created_by,name,type,amount,account_id,category_id,frequency,start_date,next_run_date,mode)
+       values ($1,$2,'Quincena provisión','income',100,$3,$4,'early_payday','2026-12-14','2026-12-30','confirm') returning id`, [home,user,bank,cat],
+    )).rows[0].id;
+    const [first, second] = (await db.query<{ id: string }>(
+      `insert into savings_goals(household_id,created_by,name,type,target_amount,account_id)
+       values ($1,$2,'Súper','provision',100,$3),($1,$2,'Mantenimiento','provision',100,$3) returning id`, [home,user,bank],
+    )).rows.map((row) => row.id);
+    await db.query("select configure_income_provision($1,$2,'2026-12-01','percent',75,true,1)", [first,income]);
+    await db.query("select configure_income_provision($1,$2,'2026-12-01','fixed',50,true,2)", [second,income]);
+    const transaction = (await db.query<{ id: string }>(
+      `insert into transactions(household_id,created_by,type,amount,date,account_id,category_id,recurring_rule_id,status)
+       values ($1,$2,'income',100,'2026-12-14',$3,$4,$5,'pending') returning id`, [home,user,bank,cat,income],
+    )).rows[0].id;
+    const run = () => db.query("select prepare_income_provisions($1,'2026-12-14')", [home]);
+    await run();
+    expect((await db.query("select id from income_provision_entries where income_id=$1", [transaction])).rows).toHaveLength(0);
+    await db.query("update transactions set status='posted' where id=$1", [transaction]);
+    await run();
+    await run();
+    const entries = (await db.query("select goal_id,requested::text,applied::text from income_provision_entries where income_id=$1", [transaction])).rows;
+    expect(entries).toEqual(expect.arrayContaining([
+      { goal_id:first,requested:"75.00",applied:"75.00" }, { goal_id:second,requested:"50.00",applied:"25.00" },
+    ]));
+    expect(entries).toHaveLength(2);
+    expect((await db.query("select balance::text from account_balances() where account_id=$1", [bank])).rows).toEqual([{ balance:"100.00" }]);
+    const pending = (await db.query<{ id: string }>(
+      "select id from income_provision_entries where goal_id=$1 and income_id=$2", [second, transaction],
+    )).rows[0].id;
+    expect((await db.query("select apply_income_provision_internal($1,$2,'2026-12-14')::text amount", [pending, home])).rows).toEqual([{ amount: "0" }]);
+    await db.query("update accounts set opening_balance=25 where id=$1", [bank]);
+    expect((await db.query("select apply_income_provision_internal($1,$2,'2026-12-14')::text amount", [pending, home])).rows).toEqual([{ amount: "25.00" }]);
+    expect((await db.query("select applied::text from income_provision_entries where id=$1", [pending])).rows).toEqual([{ applied: "50.00" }]);
+    await db.query("delete from transactions where id=$1", [transaction]);
+    expect((await db.query("select id from transactions where savings_goal_id in ($1,$2)", [first, second])).rows).toHaveLength(0);
+  } finally { await db.exec("rollback"); }
+});
+
+it("reprograma, omite y vincula ocurrencias sin cambiar el ancla ni duplicar movimientos", async () => {
+  await db.exec("begin");
+  try {
+    const cash = (await db.query<{ id: string }>(
+      "insert into accounts(household_id,created_by,name,type) values ($1,$2,'Cuenta recurrencias','cash') returning id",
+      [home,user],
+    )).rows[0].id;
+    const cat = (await db.query<{ id: string }>("select id from categories where household_id=$1 and type='income' limit 1",[home])).rows[0].id;
+    const rule = (await db.query<{ id: string }>(
+      `insert into recurring_rules(household_id,created_by,name,type,amount,account_id,category_id,frequency,start_date,next_run_date,mode)
+       values($1,$2,'Quincena','income',100,$3,$4,'early_payday','2026-12-14','2026-12-14','confirm') returning id`,
+      [home,user,cash,cat],
+    )).rows[0].id;
+    await db.query("select set_next_recurring_override($1,'2026-12-14','reschedule','2026-12-13',110,null)",[rule]);
+    const run = (date: string) => db.query<{ count: number }>("select process_household_recurring($1,$2) count",[home,date]);
+    expect((await run("2026-12-13")).rows[0].count).toBe(1);
+    expect((await run("2026-12-14")).rows[0].count).toBe(0);
+    await db.query("select set_next_recurring_override($1,'2026-12-30','skip',null,null,null)",[rule]);
+    expect((await run("2026-12-30")).rows[0].count).toBe(0);
+    const old = (await db.query<{ id: string }>(
+      "insert into transactions(household_id,created_by,type,amount,date,account_id,category_id) values ($1,$2,'income',100,'2027-01-13',$3,$4) returning id",
+      [home,user,cash,cat],
+    )).rows[0].id;
+    await db.query("select set_next_recurring_override($1,'2027-01-14','link',null,null,$2)",[rule,old]);
+    expect((await run("2027-01-14")).rows[0].count).toBe(0);
+    expect((await db.query("select date::text,recurring_on::text,amount::text from transactions where recurring_rule_id=$1",[rule])).rows)
+      .toEqual([{ date:"2026-12-13",recurring_on:"2026-12-14",amount:"110.00" }]);
+    expect((await db.query("select next_run_date::text from recurring_rules where id=$1",[rule])).rows)
+      .toEqual([{ next_run_date:"2027-01-30" }]);
+  } finally { await db.exec("rollback"); }
+});
+
+it("prepara provisiones de calendario sin ingresos y conserva una ocurrencia por fecha", async () => {
+  await db.exec("begin");
+  try {
+    const bank = (await db.query<{ id: string }>(
+      "insert into accounts(household_id,created_by,name,type,opening_balance) values ($1,$2,'Efectivo calendario','cash',100) returning id",
+      [home, user],
+    )).rows[0].id;
+    const fund = (await db.query<{ id: string }>(
+      "insert into savings_goals(household_id,created_by,name,type,target_amount,account_id) values ($1,$2,'Fondo mensual','provision',200,$3) returning id",
+      [home, user, bank],
+    )).rows[0].id;
+    await db.query("select configure_income_provision($1,null,'2027-01-31','fixed',40,true,1,'monthly')", [fund]);
+    await db.query("select prepare_income_provisions($1,'2027-02-28')", [home]);
+    await db.query("select prepare_income_provisions($1,'2027-02-28')", [home]);
+    expect((await db.query(
+      "select scheduled_on::text,income_id,applied::text from income_provision_entries where goal_id=$1 order by scheduled_on", [fund],
+    )).rows).toEqual([
+      { scheduled_on: "2027-01-31", income_id: null, applied: "40.00" },
+      { scheduled_on: "2027-02-28", income_id: null, applied: "40.00" },
+    ]);
+    expect((await db.query("select next_date::text from income_provision_rules where goal_id=$1", [fund])).rows).toEqual([{ next_date: "2027-03-31" }]);
+  } finally { await db.exec("rollback"); }
+});
+
+it("crea una sola meta desde el proyecto aunque la solicitud se repita", async () => {
+  await db.exec("begin");
+  try {
+    const { rows: [project] } = await db.query<{ id: string }>(
+      "insert into projects(household_id,created_by,name,budget) values ($1,$2,'Escapada a la playa',650) returning id",
+      [home, user],
+    );
+    const create = async () => (await db.query<{ id: string }>(
+      "select create_project_savings_goal($1,'Viaje a la playa',650,null,null) id", [project.id],
+    )).rows[0].id;
+    const id = await create();
+    expect(await create()).toBe(id);
+    expect((await db.query(
+      `select g.id,g.target_amount::text from savings_goals g join project_savings_goals l on l.goal_id=g.id
+       where l.project_id=$1`, [project.id],
+    )).rows).toEqual([{ id, target_amount: "650.00" }]);
+    expect((await db.query("select id from savings_goals where name='Viaje a la playa'")).rows).toHaveLength(1);
+    expect((await db.query("select id from transactions where savings_goal_id=$1", [id])).rows).toHaveLength(0);
+  } finally { await db.exec("rollback"); }
+});
+
+it("al cambiar de mes conserva o libera el sobrante según la regla y mantiene el historial", async () => {
+  await db.exec("begin");
+  try {
+    const funds = (await db.query<{ id: string; monthly_cycle_mode: string }>(
+      `insert into savings_goals(household_id,created_by,name,type,target_amount,target_date,cycle_start,cadence,monthly_cycle_mode)
+       select $1,$2,mode,'provision',200,'2027-01-31','2027-01-01','mensual',mode
+       from (values ('carry'),('release')) modes(mode) returning id,monthly_cycle_mode`, [home, user],
+    )).rows;
+    await db.query(
+      `insert into transactions(household_id,created_by,type,amount,date,savings_goal_id)
+       select $1,$2,'goal_contribution',40,'2027-01-28',id from unnest($3::uuid[]) id`,
+      [home, user, funds.map((fund) => fund.id)],
+    );
+    await db.query("select prepare_income_provisions($1,'2027-02-01')", [home]);
+    await db.query("select prepare_income_provisions($1,'2027-02-01')", [home]);
+    expect((await db.query(
+      `select g.monthly_cycle_mode,g.cycle_start::text,g.target_date::text,
+              sum(case when t.type='goal_contribution' then t.amount else -t.amount end)::text balance,
+              count(t.id)::int entries
+       from savings_goals g join transactions t on t.savings_goal_id=g.id
+       where g.id=any($1::uuid[]) group by g.id order by g.monthly_cycle_mode`, [funds.map((fund) => fund.id)],
+    )).rows).toEqual([
+      { monthly_cycle_mode: "carry", cycle_start: "2027-02-01", target_date: "2027-02-28", balance: "40.00", entries: 1 },
+      { monthly_cycle_mode: "release", cycle_start: "2027-02-01", target_date: "2027-02-28", balance: "0.00", entries: 2 },
+    ]);
+  } finally { await db.exec("rollback"); }
+});
+
+it("respeta las unidades de una compra al vincularla a un préstamo existente", async () => {
+  await db.exec("begin");
+  try {
+    const { rows: [card] } = await db.query<{ id: string }>(
+      `insert into accounts(household_id,created_by,name,type,credit_limit,statement_closing_day,payment_due_day)
+       values ($1,$2,'Tarjeta compras prestadas','credit_card',500,7,25) returning id`, [home, user],
+    );
+    const item = "00000000-0000-4000-8000-000000000067";
+    const units = (quantity: number) => JSON.stringify([{ item_id: item, quantity }]);
+    const { rows: [purchase] } = await db.query<{ id: string }>(
+      `insert into transactions(household_id,created_by,type,amount,date,account_id,category_id,purchase_items)
+       select $1,$2,'expense',40,'2026-12-06',$3,id,$4::jsonb from categories
+       where household_id=$1 and type='expense' limit 1 returning id`,
+      [home, user, card.id, JSON.stringify([{ id: item, name: "Café", quantity: 4, unitCents: 1000 }])],
+    );
+    const { rows: [loan] } = await db.query<{ id: string }>(
+      "select loan_create_with_balance_effect('Ana',20,'2026-12-06',null,null,$1,true) id", [card.id],
+    );
+    await db.query("select save_loan_purchase_reference($1,$2,null,null,$3::jsonb)", [loan.id, purchase.id, units(2)]);
+    expect((await db.query("select amount::text from loan_purchase_references where loan_id=$1", [loan.id])).rows).toEqual([{ amount: "20.00" }]);
+    await db.query("select prepare_card_notifications('2026-12-18 15:00Z')");
+    expect((await db.query("select condition_key from user_notifications where finance_card_id=$1 and is_active", [card.id])).rows).toEqual([{ condition_key: "due:2026-12-25:7" }]);
+    await db.exec("savepoint check_units");
+    await expect(db.query("select loan_create_from_purchases(null,'2026-12-06',null,null,$1::jsonb)", [
+      JSON.stringify([{ purchase_id: purchase.id, item_id: item, quantity: 3 }]),
+    ])).rejects.toThrow("supera las unidades disponibles");
+    await db.exec("rollback to check_units");
+    const { rows: [cash] } = await db.query<{ id: string }>(
+      "insert into accounts(household_id,created_by,name,type) values ($1,$2,'Cuenta del abono','cash') returning id", [home, user],
+    );
+    await db.query("select loan_repay($1,5,'2026-12-17',$2)", [loan.id, cash.id]);
+    const linked = (await db.query<{ id: string }>(
+      "select id from loan_purchase_reference_items where loan_id=$1", [loan.id],
+    )).rows[0].id;
+    await db.query("select repay_loan_reference_items($1,'2026-12-18',$2,$3::jsonb)", [
+      loan.id, cash.id, JSON.stringify([{ loan_item_id: linked, amount_cents: 1500 }]),
+    ]);
+    expect((await db.query("select recovered_amount::text from loans where id=$1", [loan.id])).rows).toEqual([{ recovered_amount: "20.00" }]);
+    expect((await db.query("select (loan_reference_items($1)->0->>'pendingCents') remaining", [loan.id])).rows).toEqual([{ remaining: "500" }]);
+    await db.query("select prepare_card_notifications('2026-12-18 15:00Z')");
+    expect((await db.query("select is_active from user_notifications where finance_card_id=$1", [card.id])).rows).toEqual([{ is_active: false }]);
+  } finally { await db.exec("rollback"); }
 });

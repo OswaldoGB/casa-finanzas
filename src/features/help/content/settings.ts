@@ -50,8 +50,10 @@ export default {
         "Pon el **Inicio** y, si quieres, **Fin (opcional)**. Toca **Crear recurrente**.",
       ],
       tips: [
-        "Para tu sueldo u honorarios, crea una regla por ingreso. **Quincena anticipada** programa el día 14 y el penúltimo día del mes.",
+        "En **Programados**, las plantillas **Quincena** y **Honorarios freelance** crean reglas independientes con fechas el día 14 y el penúltimo día del mes. Completa la cuenta, el monto y la fecha inicial de cada una.",
+        "El calendario de 30 días muestra las fechas e importes previstos y te lleva a la regla de cada movimiento.",
         "Si eliges confirmar, puedes corregir la fecha y el monto al publicar el movimiento.",
+        "En **Editar solo la próxima ocurrencia** puedes cambiar la fecha y el monto, omitirla o vincular un movimiento publicado compatible. La regla mantiene sus fechas para las próximas veces.",
         "Los automáticos se registran al vencer; los demás quedan pendientes de confirmar.",
         "Cada recurrente muestra su próxima fecha y si está **Activo** o **Inactivo**. Ábrelo para editarlo, **Desactivar** o **Eliminar**.",
       ],

@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { ReportComparison } from "@/features/reports/components/report-comparison";
+import { getReportComparison } from "@/features/reports/comparison-query";
 import Form from "next/form";
 import { FilterPanel } from "@/components/ui/filter-panel";
 import { ExportButtons } from "@/features/exports/components/export-buttons";
@@ -70,11 +73,15 @@ export default async function ReportsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const data = await getAnalytics(
-    "reports",
-    typeof params.from === "string" ? params.from : undefined,
-    typeof params.to === "string" ? params.to : undefined,
-  );
+  const from = typeof params.from === "string" ? params.from : undefined;
+  const to = typeof params.to === "string" ? params.to : undefined;
+  const [data, comparison] = await Promise.all([
+    getAnalytics("reports", from, to),
+    getReportComparison(from, to),
+  ]);
+  const previousMonthEnd = new Date(`${data.today.slice(0, 7)}-01T00:00:00Z`);
+  previousMonthEnd.setUTCDate(0);
+  const end = previousMonthEnd.toISOString().slice(0, 10);
   return (
     <div className="mx-auto w-full max-w-6xl min-w-0 space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -114,39 +121,29 @@ export default async function ReportsPage({
           </Form>
         </FilterPanel>
       </header>
-      <ExportButtons target="reports" />
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          href="/reports"
+          className="hover:bg-accent rounded-lg border px-3 py-2 text-sm"
+        >
+          Mes en curso
+        </Link>
+        <Link
+          href={`/reports?from=${end.slice(0, 7)}-01&to=${end}`}
+          className="hover:bg-accent rounded-lg border px-3 py-2 text-sm"
+        >
+          Mes pasado completo
+        </Link>
+      </div>
+      <ExportButtons
+        target="reports"
+        filters={{ from: data.from, to: data.to }}
+      />
       <p className="text-muted-foreground text-xs">
         Los totales incluyen solo ingresos y gastos publicados. Las
         transferencias y los movimientos pendientes se excluyen.
       </p>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          {
-            title: "Ingresos del período",
-            amount: data.totals.income,
-            color: "text-income",
-          },
-          {
-            title: "Gastos del período",
-            amount: data.totals.expense,
-            color: "text-destructive",
-          },
-          {
-            title: "Diferencia",
-            amount: data.totals.income - data.totals.expense,
-            color: "",
-          },
-        ].map((item) => (
-          <div key={item.title} className="bg-card rounded-2xl border p-5">
-            <p className="text-muted-foreground text-sm">{item.title}</p>
-            <p
-              className={`mt-3 text-2xl font-semibold tabular-nums ${item.color}`}
-            >
-              {money.format(item.amount)}
-            </p>
-          </div>
-        ))}
-      </div>
+      <ReportComparison data={data} prior={comparison} />
       <section className="bg-card min-w-0 rounded-2xl border p-5">
         <h2 className="text-base font-semibold">Gastos por categoría</h2>
         <div className="mt-3 grid min-w-0 items-center gap-6 lg:grid-cols-2">

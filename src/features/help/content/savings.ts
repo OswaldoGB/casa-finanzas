@@ -88,12 +88,13 @@ export default {
       ],
     },
     {
-      title: "Provisiones ligadas a ingresos (previsto)",
-      text: "El plan es poder apartar un monto fijo o porcentaje cuando confirmes una quincena, o repartir lo que falta para llegar a una fecha objetivo. El aviso y el aporte automático serán configurables.",
+      title: "Provisiones ligadas a ingresos",
+      text: "En una provisión asociada a una cuenta, abre **Provisionar al recibir un ingreso**. Elige un recurrente que entre en esa misma cuenta. Puedes apartar un monto fijo, un porcentaje o lo necesario para una fecha objetivo.",
       tips: [
         "Súper del mes: por ejemplo, apartar $100 por quincena para llegar a $200. Emergencias: acumular hasta un tope. Mantenimiento: ahorrar para una fecha o servicio.",
+        "En una provisión mensual, elige conservar el sobrante para el mes siguiente, devolverlo al saldo libre o reiniciar manualmente. Al cerrar un mes se conservan los aportes y gastos del historial.",
         "El apartado dentro de la misma cuenta deja el saldo bancario igual y reduce lo disponible. Registra la compra en Movimientos y cárgala a la meta para usar lo reservado.",
-        "Por ahora puedes usar el monto sugerido y aportar manualmente. El calendario actual de reservas es independiente de los ingresos programados.",
+        "Elige un ingreso como disparador o usa **En fechas programadas**. Puedes confirmar el aporte o apartarlo automáticamente. Si el saldo libre cubre una parte, se aparta esa parte y el resto queda pendiente.",
       ],
     },
     {

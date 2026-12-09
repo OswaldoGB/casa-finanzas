@@ -55,7 +55,7 @@ export default {
     },
     {
       title: "Vincular una meta de ahorro",
-      text: "Abre **Financiación** en el proyecto y elige una meta. Puedes revisar los gastos ya cargados a la meta para asignarlos al proyecto. Si alguno pertenece a otro proyecto, aparecerá identificado.",
+      text: "Abre **Financiación** y vincula una meta existente o créala desde el proyecto. Puedes asignar gastos que ya cargaste a esa meta. Si alguno pertenece a otro proyecto, aparecerá identificado.",
     },
   ],
 } satisfies Manual;

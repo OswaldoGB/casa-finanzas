@@ -35,3 +35,29 @@ export function cardStatementCycle(
     dueOn: dateOnly(due),
   };
 }
+
+export function purchaseStatementDates(
+  purchaseDate: string,
+  closingDay: number,
+  paymentDay: number,
+  assignedClose?: string | null,
+) {
+  const purchase = new Date(`${purchaseDate}T00:00:00Z`);
+  const purchaseYear = purchase.getUTCFullYear();
+  const purchaseMonth = purchase.getUTCMonth();
+  const currentClose = monthDay(purchaseYear, purchaseMonth, closingDay);
+  const close = assignedClose
+    ? new Date(`${assignedClose}T00:00:00Z`)
+    : purchase <= currentClose
+      ? currentClose
+      : monthDay(purchaseYear, purchaseMonth + 1, closingDay);
+  const year = close.getUTCFullYear();
+  const month = close.getUTCMonth();
+  const currentDue = monthDay(year, month, paymentDay);
+  return {
+    close: dateOnly(close),
+    due: dateOnly(
+      currentDue <= close ? monthDay(year, month + 1, paymentDay) : currentDue,
+    ),
+  };
+}

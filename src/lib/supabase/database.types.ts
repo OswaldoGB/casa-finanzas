@@ -53,7 +53,15 @@ type LoanPurchaseTables = {
     name: string;
     quantity: number;
     unit_cents: number;
-  }>;
+  }, [
+    {
+      foreignKeyName: "loan_purchase_items_purchase_id_fkey";
+      columns: ["purchase_id"];
+      isOneToOne: false;
+      referencedRelation: "transactions";
+      referencedColumns: ["id"];
+    },
+  ]>;
   loan_item_repayments: ReadOnlyTable<
     { loan_item_id: string; transaction_id: string; amount_cents: number },
     [
@@ -124,7 +132,58 @@ type NullableArgs<F extends { Args: object }, K extends keyof F["Args"]> = Omit<
 > & {
   Args: Omit<F["Args"], K> & { [P in K]: F["Args"][P] | null };
 };
+type LoanPurchaseReference = {
+  loan_id: string; purchase_id: string; household_id: string; amount: number; closes_on: string | null;
+};
+
+type PurchasePlan = { id: string; household_id: string; track_id: string; account_id: string; planned_on: string; amount: number };
+
+type IncomeProvisionRule = { goal_id: string; household_id: string; income_rule_id: string | null; starts_on: string; calculation: "fixed" | "percent" | "target"; value: number; automatic: boolean; priority: number; frequency: import("@/features/finance/recurrence").RecurrenceFrequency | null; next_date: string | null };
+type IncomeProvisionEntry = { id: string; household_id: string; goal_id: string; income_id: string | null; scheduled_on: string; requested: number; applied: number; pending: number };
+
+type RecurringOverride = {
+  rule_id: string; household_id: string; scheduled_on: string;
+  operation: "reschedule" | "skip" | "link"; effective_on: string; amount: number | null; linked_transaction_id: string | null;
+};
+
 type Overrides = {
+  loan_reference_items: { Args: { p_loan_id: string }; Returns: import("@/features/loans/queries").LoanItem[] };
+  repay_loan_reference_items: { Args: { p_loan_id: string; p_account_id: string; p_date: string; p_items: { loan_item_id: string; amount_cents: number }[] }; Returns: string };
+  create_project_savings_goal: {
+    Args: { p_project_id: string; p_name: string; p_amount: number; p_target_date: string | null; p_account_id: string | null };
+    Returns: string;
+  };
+  set_next_recurring_override: {
+    Args: { p_rule_id: string; p_slot: string; p_operation: string; p_effective_on: string | null; p_amount: number | null; p_link: string | null };
+    Returns: undefined;
+  };
+  process_household_recurring: { Args: { p_household: string; p_today: string }; Returns: number };
+  configure_income_provision: {
+    Args: { p_goal_id: string; p_rule_id: string | null; p_starts_on: string | null; p_calculation: string | null; p_value: number | null; p_automatic: boolean; p_priority: number; p_frequency?: NonNullable<IncomeProvisionRule["frequency"]> };
+    Returns: undefined;
+  };
+  apply_income_provision: { Args: { p_id: string }; Returns: number };
+  prepare_income_provisions: { Args: { p_household: string; p_today: string }; Returns: undefined };
+
+  project_staged_purchase_plans: { Args: Record<never, never>; Returns: import("./database.generated").Json };
+  save_staged_purchase_plan: {
+    Args: { p_id: string; p_track_id: string; p_account_id: string | null; p_planned_on: string | null; p_amount: number | null };
+    Returns: string;
+  };
+  confirm_staged_purchase_plan: { Args: { p_id: string; p_paid_on: string }; Returns: string };
+
+  set_card_purchase_staged: { Args: { p_transaction_id: string; p_staged: boolean }; Returns: string | null };
+  set_staged_purchase_cut: { Args: { p_track_id: string; p_closes_on: string | null }; Returns: undefined };
+  staged_purchase_totals: { Args: Record<never, never>; Returns: Record<string, number> };
+  assign_existing_card_payment_to_purchase: { Args: { p_track_id: string; p_payment_id: string; p_amount: number }; Returns: undefined };
+  save_loan_purchase_reference: {
+    Args: { p_loan_id: string; p_purchase_id: string; p_amount: number | null; p_closes_on?: string; p_units?: { item_id: string; quantity: number }[] };
+    Returns: undefined;
+  };
+  report_period_comparison: {
+    Args: { p_from: string; p_to: string };
+    Returns: import("./database.generated").Json;
+  };
   analytics_account_totals: {
     Args: { p_date: string; p_card_closes: Record<string, string> | null };
     Returns: Record<
@@ -163,6 +222,33 @@ export type Database = Omit<GeneratedDatabase, "public"> & {
       InventoryTables &
       LoanPurchaseTables & {
         loan_people: LoanPeopleTable;
+        recurring_occurrence_overrides: { Row: RecurringOverride; Insert: never; Update: never; Relationships: [] };
+        income_provision_rules: { Row: IncomeProvisionRule; Insert: never; Update: never; Relationships: [] };
+        income_provision_entries: { Row: IncomeProvisionEntry; Insert: never; Update: never; Relationships: [] };
+
+        staged_purchase_plans: { Row: PurchasePlan; Insert: never; Update: never; Relationships: [] };
+        loan_purchase_reference_items: ReadOnlyTable<
+          { loan_id: string; purchase_id: string; item_id: string; quantity: number },
+          [{
+            foreignKeyName: "loan_purchase_reference_items_loan_id_purchase_id_fkey";
+            columns: ["loan_id", "purchase_id"];
+            isOneToOne: false;
+            referencedRelation: "loan_purchase_references";
+            referencedColumns: ["loan_id", "purchase_id"];
+          }]
+        >;
+        loan_purchase_references: {
+          Row: LoanPurchaseReference;
+          Insert: never;
+          Update: never;
+          Relationships: [{
+            foreignKeyName: "loan_purchase_references_purchase_id_household_id_fkey";
+            columns: ["purchase_id", "household_id"];
+            isOneToOne: false;
+            referencedRelation: "transactions";
+            referencedColumns: ["id", "household_id"];
+          }];
+        };
         project_savings_goals: {
           Row: ProjectSavingsLink;
           Insert: ProjectSavingsLink;

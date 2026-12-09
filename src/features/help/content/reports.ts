@@ -46,7 +46,7 @@ export default {
     },
     {
       title: "Acceso rápido en móvil",
-      text: "El botón central abre **Filtros** para elegir el período. Los comparativos por categoría contra el período anterior y el desglose desde cada categoría están previstos.",
+      text: "El botón central abre **Filtros**. Usa **Mes en curso** o **Mes pasado completo** para comparar rápidamente. En **En qué se fue el dinero**, toca el monto de una categoría para abrir los movimientos de ese período si tienes acceso.",
     },
   ],
 } satisfies Manual;

@@ -25,6 +25,28 @@ export type ProjectionInput = {
     due_date: string;
     amount: number;
   }[];
+  stagedPlans?: {
+    id: string;
+    card: string;
+    date: string;
+    amount: number;
+    name: string;
+    due?: string | null;
+  }[];
+  overrides?: {
+    rule_id: string;
+    scheduled_on: string;
+    effective_on: string;
+    operation: "link" | "skip" | "reschedule";
+    amount: number | null;
+  }[];
+  reserved?: number;
+  collectibleLoans?: {
+    id: string;
+    name: string;
+    pending: number;
+    due: string | null;
+  }[];
   recurring: {
     id: string;
     name: string;
@@ -66,6 +88,7 @@ export type Scenario = {
   type: "income" | "expense";
   amount: number;
   date: string;
+  name?: string;
 };
 const cents = (value: number) => Math.round(value * 100);
 const liquid = (type: string) => ["cash", "checking", "savings"].includes(type);
@@ -92,7 +115,14 @@ function chargeDue(date: string, closing: number, payment: number) {
   );
 }
 
-export function projectCash(
+type CashEvent = {
+  date: string;
+  amount: number;
+  name: string;
+  kind: "recurring" | "card" | "installment" | "scenario" | "staged";
+};
+
+function forecast(
   input: ProjectionInput,
   months: 3 | 6 | 12 = 12,
   scenario?: Scenario,
@@ -101,8 +131,16 @@ export function projectCash(
     input.accounts.map((account) => [account.id, account]),
   );
   const end = monthDate(input.today, months);
-  const events: { date: string; amount: number }[] = [];
-  const cardPayments: { card: string; date: string; amount: number }[] = [];
+  const events: CashEvent[] = [];
+  const initial = input.accounts
+    .filter((account) => liquid(account.type))
+    .reduce((sum, account) => sum + cents(account.balance), 0);
+  const cardPayments: {
+    card: string;
+    date: string;
+    amount: number;
+    kind: "card" | "installment";
+  }[] = [];
   const credits: { card: string; date: string; amount: number }[] = [];
   const categoryExpenses = new Map<string, number>();
   for (const account of input.accounts) {
@@ -142,6 +180,7 @@ export function projectCash(
       if (amount > 0)
         cardPayments.push({
           card: account.id,
+          kind: "installment",
           date:
             installment.due_date < input.today
               ? input.today
@@ -165,11 +204,13 @@ export function projectCash(
     ])
       cardPayments.push({
         card: account.id,
+        kind: "card",
         date: payment.dueOn < input.today ? input.today : payment.dueOn,
         amount: cents(payment.unpaid),
       });
     cardPayments.push({
       card: account.id,
+      kind: "card",
       date: chargeDue(
         input.today,
         account.statement_closing_day,
@@ -178,16 +219,28 @@ export function projectCash(
       amount: Math.max(0, cents(account.balance) - unpaid - future),
     });
   }
+  const overrides = new Map(
+    (input.overrides ?? []).map((row) => [
+      `${row.rule_id}:${row.scheduled_on}`,
+      row,
+    ]),
+  );
   for (const rule of input.recurring) {
     const source = rule.account_id ? accounts.get(rule.account_id) : undefined;
     const destination = rule.destination_account_id
       ? accounts.get(rule.destination_account_id)
       : undefined;
     if (!source) continue;
-    let date = rule.next_run_date;
-    while (date < end && (!rule.end_date || date <= rule.end_date)) {
-      if (date >= input.today) {
-        const amount = cents(rule.amount);
+    let scheduled = rule.next_run_date;
+    while (scheduled < end && (!rule.end_date || scheduled <= rule.end_date)) {
+      const override = overrides.get(`${rule.id}:${scheduled}`);
+      const date = override?.effective_on ?? scheduled;
+      if (
+        (!override || override.operation === "reschedule") &&
+        date >= input.today &&
+        date < end
+      ) {
+        const amount = cents(override?.amount ?? rule.amount);
         let impact = 0;
         if (liquid(source.type))
           impact =
@@ -202,7 +255,13 @@ export function projectCash(
           liquid(destination.type)
         )
           impact += amount;
-        events.push({ date, amount: impact });
+        if (impact)
+          events.push({
+            date,
+            amount: impact,
+            name: rule.name,
+            kind: "recurring",
+          });
         if (
           [
             "expense",
@@ -217,6 +276,7 @@ export function projectCash(
         )
           cardPayments.push({
             card: source.id,
+            kind: "card",
             date: chargeDue(
               date,
               source.statement_closing_day,
@@ -245,8 +305,8 @@ export function projectCash(
           categoryExpenses.set(key, (categoryExpenses.get(key) ?? 0) + amount);
         }
       }
-      date = nextRecurringDate(
-        date,
+      scheduled = nextRecurringDate(
+        scheduled,
         rule.start_date,
         rule.frequency,
         rule.interval_count,
@@ -264,11 +324,33 @@ export function projectCash(
       remaining -= applied;
     }
   }
+  for (const plan of input.stagedPlans ?? []) {
+    const date = plan.date < input.today ? input.today : plan.date;
+    if (date >= end) continue;
+    const due = plan.due && (plan.due < input.today ? input.today : plan.due);
+    if (due && date > due) continue;
+    let remaining = cents(plan.amount);
+    for (const payment of cardPayments) {
+      if (payment.card !== plan.card || payment.date < date) continue;
+      if (due && payment.date !== due) continue;
+      const applied = Math.min(payment.amount, remaining);
+      payment.amount -= applied;
+      remaining -= applied;
+      if (remaining <= 0) break;
+    }
+    const applied = cents(plan.amount) - remaining;
+    if (applied > 0)
+      events.push({ date, amount: -applied, name: plan.name, kind: "staged" });
+  }
   events.push(
-    ...cardPayments.map((payment) => ({
-      date: payment.date,
-      amount: -payment.amount,
-    })),
+    ...cardPayments
+      .filter((payment) => payment.amount > 0)
+      .map((payment) => ({
+        date: payment.date,
+        amount: -payment.amount,
+        name: accounts.get(payment.card)?.name ?? "Tarjeta",
+        kind: payment.kind,
+      })),
   );
   if (
     scenario &&
@@ -280,10 +362,23 @@ export function projectCash(
     events.push({
       date: scenario.date,
       amount: cents(scenario.amount) * (scenario.type === "income" ? 1 : -1),
+      name: scenario.name ?? "Escenario",
+      kind: "scenario",
     });
-  let balance = input.accounts
-    .filter((account) => liquid(account.type))
-    .reduce((sum, account) => sum + cents(account.balance), 0);
+  return { events, categoryExpenses, initial };
+}
+
+export function projectCash(
+  input: ProjectionInput,
+  months: 3 | 6 | 12 = 12,
+  scenario?: Scenario,
+) {
+  const { events, categoryExpenses, initial } = forecast(
+    input,
+    months,
+    scenario,
+  );
+  let balance = initial;
   const current = input.budgets.find(
     (budget) => budget.month.slice(0, 7) === input.today.slice(0, 7),
   );
@@ -336,4 +431,41 @@ export function projectCash(
       balance: balance / 100,
     };
   });
+}
+
+export function projectCashCalendar(
+  input: ProjectionInput,
+  horizon: 14 | 30,
+  scenario?: Scenario,
+) {
+  const { events, initial } = forecast(input, 3, scenario);
+  const until = new Date(`${input.today}T00:00:00Z`);
+  until.setUTCDate(until.getUTCDate() + horizon - 1);
+  const end = iso(until);
+  const byDay = new Map<string, CashEvent[]>();
+  for (const entry of events) {
+    if (entry.date > end) continue;
+    const entries = byDay.get(entry.date);
+    if (entries) entries.push(entry);
+    else byDay.set(entry.date, [entry]);
+  }
+
+  let balance = initial;
+  let lowest = { date: input.today, balance: initial / 100 };
+  const days = [...byDay.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, entries]) => {
+      for (const event of entries) balance += event.amount;
+      if (balance / 100 < lowest.balance)
+        lowest = { date, balance: balance / 100 };
+      return {
+        date,
+        balance: balance / 100,
+        events: entries.map((event) => ({
+          ...event,
+          amount: event.amount / 100,
+        })),
+      };
+    });
+  return { days, end, lowest, initial: initial / 100, final: balance / 100 };
 }

@@ -1,3 +1,4 @@
+import { requireModule } from "@/features/permissions/queries";
 import { PriorityDialog } from "@/features/dashboard/components/priority-dialog";
 import { contributed } from "@/features/savings/schemas";
 import { provisionPlan } from "@/features/savings/paydays";
@@ -54,12 +55,14 @@ const summaryHeading = "flex items-start justify-between gap-2 text-sm font-medi
 const summaryAmount = "text-xl font-semibold leading-tight tracking-tight tabular-nums wrap-anywhere sm:text-2xl xl:text-3xl";
 
 export default async function DashboardPage() {
-  const [data, budgets, savings] = await Promise.all([
+  const { supabase } = await requireModule("dashboard");
+  const [data, budgets, savings, staged] = await Promise.all([
     getAnalytics("dashboard"),
     getAnalyticsToday().then((today) =>
       getDashboardBudgets(`${today.slice(0, 7)}-01`),
     ),
     getDashboardSavings(),
+    supabase.rpc("staged_purchase_totals"),
   ]);
   // Lo que me deben suma; lo que debo resta.
   const pendingLoans =
@@ -78,6 +81,10 @@ export default async function DashboardPage() {
   }));
   const worth =
     Math.round((accountNetWorth(accountsForAvailableWorth) + pendingLoans + owedDebts) * 100) / 100;
+  const stagedExposure = Math.round(accountsForAvailableWorth.reduce((total, account) => {
+    const debtIncluded = Math.max(0, account.balance - (account.futureInstallments ?? 0));
+    return total + Math.round(Math.min(debtIncluded, staged.data?.[account.id] ?? 0) * 100);
+  }, 0)) / 100;
   const monthlyNet = data.totals.income - data.totals.expense;
   const until = new Date(`${data.today}T00:00:00Z`);
   until.setUTCDate(until.getUTCDate() + 14);
@@ -276,6 +283,22 @@ export default async function DashboardPage() {
             </Link>
           )}
         </section>
+      {stagedExposure > 0 && (
+        <Link href="/accounts" className="bg-card hover:border-primary focus-visible:ring-ring block rounded-2xl border p-5 transition-colors focus-visible:ring-2">
+          <h2 className="font-semibold">Patrimonio y compras staged</h2>
+          <dl className="mt-3 grid grid-cols-2 gap-3 tabular-nums">
+            <div>
+              <dt className="text-muted-foreground text-xs">Patrimonio neto</dt>
+              <dd className="mt-1 text-lg font-semibold">{money.format(worth - owedDebts)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground text-xs">Patrimonio según pagos</dt>
+              <dd className="mt-1 text-lg font-semibold">{money.format(worth - owedDebts + stagedExposure)}</dd>
+            </div>
+          </dl>
+          <p className="text-muted-foreground mt-2 text-sm">Compras staged por cubrir: {money.format(stagedExposure)}</p>
+        </Link>
+      )}
       <section
         aria-labelledby="priorities-title"
         className="bg-card rounded-2xl border p-5 sm:p-6"

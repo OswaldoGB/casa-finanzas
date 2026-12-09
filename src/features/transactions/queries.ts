@@ -9,6 +9,7 @@ import { todayInTimeZone } from "@/features/recurring/processing";
 
 export type Transaction = Database["public"]["Tables"]["transactions"]["Row"];
 export type Filters = {
+  status?: string;
   from?: string;
   to?: string;
   type?: string;
@@ -73,6 +74,7 @@ export async function getTransactionOptions() {
     methods: methods.data ?? [],
     members: members.data ?? [],
     projects: projects.data ?? [],
+    canStagePurchases: canAccess(profile.role, permissions, "accounts", "edit"),
     timezone: householdResult.data.timezone,
     today: todayInTimeZone(new Date(), householdResult.data.timezone),
     canEdit: profile.role === "admin" || permissions.transactions === "edit",
@@ -96,6 +98,8 @@ export async function getTransactions(filters: Filters = {}, page = 1) {
     query = query.gte("date", filters.from);
   if (filters.to && /^\d{4}-\d{2}-\d{2}$/.test(filters.to))
     query = query.lte("date", filters.to);
+  if (filters.status === "posted" || filters.status === "pending")
+    query = query.eq("status", filters.status);
   if (filters.type && ["income", "expense", "transfer"].includes(filters.type))
     query = query.eq("type", filters.type as "income" | "expense" | "transfer");
   if (filters.account && transactionIdSchema.safeParse(filters.account).success)

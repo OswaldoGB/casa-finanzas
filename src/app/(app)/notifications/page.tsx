@@ -52,6 +52,8 @@ export default async function Page({
       <NotificationPreferences
         key={JSON.stringify(data.preferences)}
         preferences={data.preferences}
+        reminders={data.reminders}
+        cards={data.cards}
       />
     </div>
   );

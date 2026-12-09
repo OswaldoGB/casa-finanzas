@@ -132,7 +132,7 @@ export default async function SettingsPage() {
         </section>
       )}
       <CatalogSettings {...catalogs} />
-      <RecurringSettings {...recurring} />
+      <RecurringSettings {...recurring} today={todayInTimeZone(new Date(), household.timezone)} />
       <DataDownloads
         month={todayInTimeZone(new Date(), household.timezone).slice(0, 7)}
       />

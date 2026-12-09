@@ -5,7 +5,8 @@ import { CheckCircle2 } from "lucide-react";
 import { MoneyInput } from "@/components/ui/money-input";
 import { formatUSD } from "@/lib/format";
 import { payTrackedPurchase, trackPurchase, untrackPurchase } from "../card-actions";
-import type { PurchaseOption, TrackedPurchase } from "../queries";
+import { StagedPurchaseControls } from "./staged-purchase-controls";
+import type { CardPaymentSummary, PurchaseOption, TrackedPurchase } from "../queries";
 
 const field = "border-input bg-background h-10 w-full rounded-lg border px-3 text-sm";
 const primary =
@@ -100,6 +101,7 @@ export function CardTrackedPurchases({
   tracked,
   trackable,
   paymentAccounts,
+  payments,
   today,
   editable,
   canTransact,
@@ -107,7 +109,8 @@ export function CardTrackedPurchases({
   cardId: string;
   tracked: TrackedPurchase[];
   trackable: PurchaseOption[];
-  paymentAccounts: { id: string; name: string }[];
+  paymentAccounts: { id: string; name: string; type?: string }[];
+  payments: CardPaymentSummary[];
   today: string;
   editable: boolean;
   canTransact: boolean;
@@ -193,6 +196,7 @@ export function CardTrackedPurchases({
             {remaining > 0 && editable && canTransact && (
               <PayForm cardId={cardId} track={t} remaining={remaining} today={today} accounts={paymentAccounts} />
             )}
+            <StagedPurchaseControls cardId={cardId} track={t} remaining={remaining} accounts={paymentAccounts} payments={payments} today={today} canTransact={editable && canTransact} />
             {editable && (
               <form action={untrackPurchase}>
                 <input type="hidden" name="card_id" value={cardId} />

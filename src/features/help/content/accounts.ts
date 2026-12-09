@@ -94,11 +94,13 @@ export default {
       ],
     },
     {
-      title: "Programar abonos staged (previsto)",
-      text: "El plan permitirá marcar una compra registrada como staged, asignarle abonos con fechas y verlos en Proyecciones. La fecha de pago del banco tendrá prioridad sobre la estimada.",
+      title: "Programar abonos staged",
+      text: "Elige **Dejar compra staged** al registrarla o desde su detalle. En **Abonos** de la tarjeta puedes programar cada pago con fecha, monto y cuenta. Proyecciones adelanta el importe del pago de tarjeta que cubre.",
       tips: [
         "Una compra de $150 con dos abonos de $75 sigue siendo un solo gasto. Al confirmar cada pago se reduce el pendiente de la compra.",
-        "Se podrá aplicar un pago de tarjeta que ya registraste. Mientras tanto, usa **Abonos → Seguir compra** para registrar pagos manualmente.",
+        "Usa **Aplicar un pago ya registrado** si el dinero ya salió. Para un pago programado que sí realizaste, usa **Confirmar pago real** con la fecha correcta.",
+        "Usa **Ajustar corte de la compra** si el cargo entró en otro estado de cuenta. Si el corte se salda, los importes explícitamente asignados se conservan y la compra deja de generar avisos de ese corte.",
+        "En la **campana → Ver toda la bandeja** puedes elegir avisos al corte y 7 días, 2 días o el mismo día del vencimiento. Activa tu dispositivo ahí para recibirlos en el teléfono.",
       ],
     },
     {

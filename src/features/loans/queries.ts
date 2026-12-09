@@ -37,6 +37,7 @@ export async function getLoans() {
       .filter((account) => account.type !== "credit_card")
       .sort((a, b) => a.name.localeCompare(b.name)),
     today: todayInTimeZone(new Date(), household.data!.timezone),
+    canViewTransactions: canAccess(profile.role, permissions, "transactions", "view"),
     canEdit: canAccess(profile.role, permissions, "loans", "edit"),
     canOperate:
       canAccess(profile.role, permissions, "loans", "edit") &&

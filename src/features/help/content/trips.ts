@@ -79,7 +79,7 @@ export default {
     },
     {
       title: "Financiar un viaje desde una meta",
-      text: "En el detalle del viaje, abre **Financiación → Vincular una meta**, elige una meta de Ahorros y guarda.",
+      text: "En **Financiación**, puedes vincular una meta de Ahorros o usar **Crear y vincular una meta** desde el viaje. También puedes partir desde la ficha de la meta en Ahorros.",
       tips: [
         "En **Revisar gastos existentes**, selecciona los gastos de la meta que pertenecen al viaje. Se vinculan los movimientos originales.",
         "Revisa presupuesto, aportado, gasto confirmado, disponible en la meta y cuánto falta financiar.",

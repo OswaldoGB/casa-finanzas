@@ -108,15 +108,14 @@ export async function findLoanPurchases(search: string) {
   const { data, error } = await query;
   if (error) throw new Error("No se pudieron buscar las compras.");
   if (!data.length) return [];
-  const { data: allocations, error: allocationError } = await supabase
-    .from("loan_purchase_items")
-    .select("purchase_id,item_id,quantity")
-    .in(
-      "purchase_id",
-      data.map((row) => row.id),
-    );
-  if (allocationError)
+  const purchaseIds = data.map((row) => row.id);
+  const [items, references] = await Promise.all([
+    supabase.from("loan_purchase_items").select("purchase_id,item_id,quantity").in("purchase_id", purchaseIds),
+    supabase.from("loan_purchase_reference_items").select("purchase_id,item_id,quantity").in("purchase_id", purchaseIds),
+  ]);
+  if (items.error || references.error)
     throw new Error("No se pudieron comprobar las unidades disponibles.");
+  const allocations = [...items.data, ...references.data];
   return data
     .map(({ purchase_items, ...purchase }) => ({
       ...purchase,
@@ -125,7 +124,7 @@ export async function findLoanPurchases(search: string) {
           ...item,
           quantity: roundQuantity(
             item.quantity -
-            (allocations ?? []).reduce(
+            allocations.reduce(
               (sum, allocation) =>
                 allocation.purchase_id === purchase.id &&
                 allocation.item_id === item.id
@@ -366,7 +365,7 @@ export async function repayLoan(
       .safeParse(Object.fromEntries(form));
     if (!ids.success || !selection.success)
       return { error: "Revisa la cuenta y los importes a abonar." };
-    const result = await supabase.rpc("loan_repay_items", {
+    const result = await supabase.rpc(form.get("reference_items") === "1" ? "repay_loan_reference_items" : "loan_repay_items", {
       p_loan_id: ids.data.id,
       p_account_id: ids.data.account_id,
       p_date: ids.data.date,
@@ -444,6 +443,7 @@ export async function deleteLoan(
 
 export async function getLoanItems(
   loanId: string,
+  references = false,
 ): Promise<import("./queries").LoanItem[]> {
   const { supabase, profile } = await requireModule("loans");
   const id = z.string().uuid().parse(loanId);
@@ -454,6 +454,11 @@ export async function getLoanItems(
     .eq("household_id", profile.household_id)
     .maybeSingle();
   if (loan.error || !loan.data) throw new Error("Préstamo no disponible.");
+  if (references) {
+    const { data, error } = await supabase.rpc("loan_reference_items", { p_loan_id: id });
+    if (error) throw new Error("No se pudieron cargar los ítems vinculados.");
+    return data;
+  }
   const { data, error } = await supabase
     .from("loan_purchase_items")
     .select(
@@ -498,5 +503,18 @@ export async function getLoanRepaymentHistory(loanId: string) {
     .order("date", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw new Error("No se pudieron cargar los abonos.");
-  return data;
+  const references = await supabase.rpc("loan_reference_items", { p_loan_id: id });
+  if (references.error) throw new Error("No se pudo cargar el desglose de los abonos.");
+  const itemPayments = new Map<string, (typeof data)[number]["loan_item_repayments"]>();
+  for (const item of references.data) {
+    for (const payment of item.payments) {
+      const lines = itemPayments.get(payment.transactionId) ?? [];
+      lines.push({ loan_item_id: item.id, amount_cents: payment.cents, loan_purchase_items: { name: item.name } });
+      itemPayments.set(payment.transactionId, lines);
+    }
+  }
+  return data.map((payment) => ({
+    ...payment,
+    loan_item_repayments: [...payment.loan_item_repayments, ...(itemPayments.get(payment.id) ?? [])],
+  }));
 }

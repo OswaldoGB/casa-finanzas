@@ -3,7 +3,9 @@ export type UserNotification = {
   id: string;
   household_id: string;
   user_id: string;
-  reminder_id: string;
+  reminder_id: string | null;
+  finance_card_id: string | null;
+  finance_closes_on: string | null;
   schedule_revision: number;
   condition_key: string;
   message: string;
@@ -17,6 +19,8 @@ export type NotificationPreference = {
   shared_enabled: boolean;
   push_enabled: boolean;
   last_test_at: string | null;
+  card_notice_days: number[];
+  card_notice_on_cut: boolean;
 };
 export type PushSubscriptionRecord = {
   id: string;
@@ -46,7 +50,8 @@ export type DeliveryClaim = {
   id: string;
   lease_token: string;
   notification_id: string;
-  reminder_id: string;
+  reminder_id: string | null;
+  finance_card_id: string | null;
   message: string;
   subscription_id: string;
   endpoint: string;

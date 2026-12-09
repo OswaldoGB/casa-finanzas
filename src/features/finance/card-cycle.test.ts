@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardStatementCycle } from "./card-cycle";
+import { cardStatementCycle, purchaseStatementDates } from "./card-cycle";
 
 describe("cardStatementCycle", () => {
   it("returns the last closed cycle and its payment date", () => {
@@ -24,5 +24,20 @@ describe("cardStatementCycle", () => {
       closesOn: "2027-02-28",
       dueOn: "2027-03-30",
     });
+  });
+});
+
+it("estima el primer corte a partir de la compra y respeta el corte corregido", () => {
+  expect(purchaseStatementDates("2027-01-08", 7, 25)).toEqual({
+    close: "2027-02-07",
+    due: "2027-02-25",
+  });
+  expect(purchaseStatementDates("2027-01-07", 7, 25, "2027-02-07")).toEqual({
+    close: "2027-02-07",
+    due: "2027-02-25",
+  });
+  expect(purchaseStatementDates("2027-02-20", 28, 31)).toEqual({
+    close: "2027-02-28",
+    due: "2027-03-31",
   });
 });

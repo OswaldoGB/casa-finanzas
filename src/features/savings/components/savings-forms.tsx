@@ -20,6 +20,11 @@ const field =
   "border-input bg-background h-11 w-full rounded-lg border px-3 text-sm";
 const button =
   "bg-primary text-primary-foreground h-11 rounded-lg px-4 text-sm font-medium disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring";
+const provisionTemplates = {
+  groceries: { name: "Súper del mes", cadence: "mensual", icon: "house", color: "#0891b2" },
+  emergency: { name: "Emergencias", cadence: "", icon: "shield", color: "#16a34a" },
+  pickup: { name: "Mantenimiento del pickup", cadence: "", icon: "car", color: "#ea580c" },
+} as const;
 function Feedback({ state }: { state: FormState }) {
   return (
     <>
@@ -48,6 +53,10 @@ export function GoalForm({
   const [state, action, pending] = useActionState(saveGoal, undefined);
   const [type, setType] = useState(goal?.type ?? "goal");
   const [cadence, setCadence] = useState<string>(goal?.cadence ?? (goal ? "" : "quincenal"));
+  const [name, setName] = useState(goal?.name ?? "");
+  const [color, setColor] = useState(goal?.color ?? "#10b981");
+  const [icon, setIcon] = useState(goal?.icon ?? "piggy-bank");
+  const [monthlyMode, setMonthlyMode] = useState(goal?.monthly_cycle_mode ?? "");
   const scheduled = type === "provision" && cadence !== "";
   const prefix = goal?.id ?? "new-goal";
   const choices =
@@ -60,12 +69,34 @@ export function GoalForm({
   return (
     <form action={action} className="grid gap-3">
       {goal && <input type="hidden" name="id" value={goal.id} />}
+      {!goal && (
+        <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-template`}>
+          Plantilla de provisión (opcional)
+          <select id={`${prefix}-template`} className={field} defaultValue=""
+            onChange={(event) => {
+              const template = provisionTemplates[event.target.value as keyof typeof provisionTemplates];
+              if (!template) return;
+              setType("provision");
+              setName(template.name);
+              setCadence(template.cadence);
+              setIcon(template.icon);
+              setColor(template.color);
+              setMonthlyMode(template.cadence === "mensual" ? "carry" : "");
+            }}>
+            <option value="">Configurar por mi cuenta</option>
+            {Object.entries(provisionTemplates).map(([id, template]) => (
+              <option key={id} value={id}>{template.name}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-name`}>
         Nombre
         <input
           id={`${prefix}-name`}
           name="name"
-          defaultValue={goal?.name}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
           required
           maxLength={100}
           className={field}
@@ -97,6 +128,17 @@ export function GoalForm({
             <option value="quincenal">Cada quincena (15 y fin de mes)</option>
             <option value="mensual">Cada mes (fin de mes)</option>
             <option value="">Sin calendario, cuando yo quiera</option>
+          </select>
+        </label>
+      )}
+      {type === "provision" && cadence === "mensual" && (
+        <label className="grid gap-1.5 text-sm">
+          Sobrante al empezar otro mes
+          <select name="monthly_cycle_mode" className={field} value={monthlyMode}
+            onChange={(event) => setMonthlyMode(event.target.value as typeof monthlyMode)}>
+            <option value="">Reiniciar manualmente</option>
+            <option value="carry">Conservarlo en la provisión</option>
+            <option value="release">Devolverlo al saldo libre</option>
           </select>
         </label>
       )}
@@ -155,7 +197,8 @@ export function GoalForm({
             id={`${prefix}-color`}
             name="color"
             type="color"
-            defaultValue={goal?.color ?? "#10b981"}
+            value={color}
+            onChange={(event) => setColor(event.target.value)}
             className={field}
           />
         </label>
@@ -164,7 +207,8 @@ export function GoalForm({
           <select
             id={`${prefix}-icon`}
             name="icon"
-            defaultValue={goal?.icon ?? "piggy-bank"}
+            value={icon}
+            onChange={(event) => setIcon(event.target.value)}
             className={field}
           >
             <option value="piggy-bank">Ahorro</option>

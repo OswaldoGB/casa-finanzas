@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireModule } from "../permissions/queries";
 import type { FormState } from "../auth/schemas";
@@ -206,4 +207,88 @@ export async function payTrackedPurchase(
   if (error) return { error: error.message };
   refresh(ids.card.data!);
   return { ok: "Abono registrado. Bajó la deuda de la tarjeta." };
+}
+
+export async function setPurchaseStaged(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await requireModule("accounts", "edit");
+  await requireModule("transactions", "edit");
+  const card = accountIdSchema.safeParse(form.get("card_id"));
+  const tx = accountIdSchema.safeParse(form.get("transaction_id"));
+  if (!card.success || !tx.success) return { error: "Compra inválida." };
+  const staged = form.get("staged") === "1";
+  const { error } = await supabase.rpc("set_card_purchase_staged", { p_transaction_id: tx.data, p_staged: staged });
+  if (error) return { error: error.message };
+  refresh(card.data);
+  revalidatePath(`/transactions/${tx.data}`);
+  return { ok: staged ? "Compra dejada staged." : "La compra salió de staged." };
+}
+
+export async function applyExistingPurchasePayment(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await requireModule("accounts", "edit");
+  await requireModule("transactions", "edit");
+  const card = accountIdSchema.safeParse(form.get("card_id"));
+  const payment = accountIdSchema.safeParse(form.get("payment_id"));
+  const track = accountIdSchema.safeParse(form.get("track_id"));
+  const amount = String(form.get("amount") ?? "");
+  if (!card.success || !payment.success || !track.success || !/^\d{1,12}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0)
+    return { error: "Elige un pago e indica un importe válido." };
+  const { error } = await supabase.rpc("assign_existing_card_payment_to_purchase", {
+    p_track_id: track.data, p_payment_id: payment.data, p_amount: Number(amount),
+  });
+  if (error) return { error: error.message };
+  refresh(card.data);
+  return { ok: "Pago existente aplicado a la compra." };
+}
+
+export async function setStagedPurchaseCut(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await requireModule("accounts", "edit");
+  await requireModule("transactions", "edit");
+  const parsed = z.object({
+    card_id: accountIdSchema,
+    track_id: accountIdSchema,
+    closes_on: z.union([z.literal(""), z.string().date()]),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: "Revisa la fecha de corte." };
+  const { card_id, track_id, closes_on } = parsed.data;
+  const { error } = await supabase.rpc("set_staged_purchase_cut", {
+    p_track_id: track_id, p_closes_on: closes_on || null,
+  });
+  if (error) return { error: error.message };
+  refresh(card_id);
+  return { ok: closes_on ? "Corte de la compra actualizado." : "Corte estimado restaurado." };
+}
+
+export async function saveStagedPurchasePlan(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await requireModule("accounts", "edit");
+  await requireModule("transactions", "edit");
+  const card = accountIdSchema.safeParse(form.get("card_id"));
+  const track = accountIdSchema.safeParse(form.get("track_id"));
+  const id = accountIdSchema.safeParse(form.get("id") || crypto.randomUUID());
+  const remove = form.get("operation") === "remove";
+  const account = accountIdSchema.safeParse(form.get("account_id"));
+  const date = z.string().date().safeParse(form.get("date"));
+  const amount = String(form.get("amount") ?? "");
+  if (!card.success || !track.success || !id.success ||
+      (!remove && (!account.success || !date.success || !/^\d{1,12}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0)))
+    return { error: "Revisa la fecha, el monto y la cuenta." };
+  const { error } = await supabase.rpc("save_staged_purchase_plan", {
+    p_id: id.data, p_track_id: track.data, p_account_id: account.data ?? null,
+    p_planned_on: date.data ?? null, p_amount: remove ? null : Number(amount),
+  });
+  if (error) return { error: error.message };
+  refresh(card.data);
+  return { ok: remove ? "Abono programado quitado." : "Abono programado guardado." };
+}
+
+export async function confirmStagedPurchasePlan(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await requireModule("accounts", "edit");
+  await requireModule("transactions", "edit");
+  const card = accountIdSchema.safeParse(form.get("card_id"));
+  const id = accountIdSchema.safeParse(form.get("id"));
+  const date = z.string().date().safeParse(form.get("date"));
+  if (!card.success || !id.success || !date.success) return { error: "Revisa la fecha real del pago." };
+  const { error } = await supabase.rpc("confirm_staged_purchase_plan", { p_id: id.data, p_paid_on: date.data });
+  if (error) return { error: error.message };
+  refresh(card.data);
+  return { ok: "Abono registrado." };
 }

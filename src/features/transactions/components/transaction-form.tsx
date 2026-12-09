@@ -14,6 +14,7 @@ import { readPurchaseItems } from "../purchase-items";
 import { methodForAccount } from "@/features/catalogs/payment-defaults";
 
 type Options = {
+  canStagePurchases?: boolean;
   today: string;
   accounts: { id: string; name: string; type?: string; is_archived: boolean }[];
   categories: {
@@ -392,6 +393,13 @@ export function TransactionForm({
         </div>
       )}
       {quick && <input type="hidden" name="notes" value="" />}
+      {!transaction && !quick && type === "expense" && options.canStagePurchases &&
+        options.accounts.some((account) => account.id === accountId && account.type === "credit_card") && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="stage_purchase" />
+            Dejar esta compra staged
+          </label>
+        )}
       {!quick && type === "expense" && (
         <>
           <label className="grid gap-1 text-sm font-medium">

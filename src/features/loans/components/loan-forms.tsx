@@ -256,9 +256,11 @@ export function RepayLoanForm({
   today,
   accounts,
   items,
+  references = false,
 }: {
   loan: Loan;
   items: LoanItem[];
+  references?: boolean;
   today: string;
   accounts: { id: string; name: string }[];
 }) {
@@ -283,6 +285,7 @@ export function RepayLoanForm({
   return (
     <form action={action} className="grid gap-3">
       <input type="hidden" name="id" value={loan.id} />
+      {references && <input type="hidden" name="reference_items" value="1" />}
       {items.length > 0 && (
         <fieldset className="space-y-2 rounded-xl border p-3">
           <legend className="px-1 text-sm">Ítems a abonar</legend>

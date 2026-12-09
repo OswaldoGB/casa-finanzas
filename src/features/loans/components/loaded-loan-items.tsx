@@ -6,16 +6,18 @@ import type { LoanItem } from "../queries";
 
 export function LoadedLoanItems({
   loanId,
+  references = false,
   children,
 }: {
   loanId: string;
+  references?: boolean;
   children: (items: LoanItem[]) => ReactNode;
 }) {
   const [result, setResult] = useState<LoanItem[] | "error" | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    getLoanItems(loanId).then(
+    getLoanItems(loanId, references).then(
       (items) => {
         if (active) setResult(items);
       },
@@ -26,7 +28,7 @@ export function LoadedLoanItems({
     return () => {
       active = false;
     };
-  }, [loanId, attempt]);
+  }, [loanId, references, attempt]);
 
   if (result === "error")
     return (
@@ -47,7 +49,7 @@ export function LoadedLoanItems({
         Cargando ítems…
       </p>
     );
-  if (!result.length)
+  if (!result.length && !references)
     return (
       <p className="text-muted-foreground py-2 text-sm">
         No hay ítems disponibles.

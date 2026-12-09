@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { summarizeStatement, type StatementLine } from "./statement";
+
+const line = (
+  id: string,
+  date: string,
+  amount: number,
+  kind: StatementLine["kind"],
+  direction: StatementLine["direction"] = "lent",
+): StatementLine => ({
+  id,
+  loanId: direction,
+  direction,
+  date,
+  label: "Compra",
+  kind,
+  amount,
+});
+
+describe("estado de cuenta por persona", () => {
+  const lines = [
+    line("1", "2026-10-08", 11.25, "principal"),
+    line("2", "2026-10-18", 5.25, "repayment"),
+    line("3", "2026-11-04", 1, "repayment"),
+    line("4", "2026-11-16", 3.65, "repayment"),
+    line("5", "2026-11-20", 0, "writeOff"),
+    line("6", "2026-11-01", 35, "principal", "borrowed"),
+    line("7", "2026-12-01", 10, "repayment", "borrowed"),
+  ];
+
+  it("reconstruye saldos al cierre sin incluir abonos posteriores", () => {
+    const report = summarizeStatement(lines, "2026-11-01", "2026-11-19");
+    expect(report.opening).toEqual({ lent: 600, borrowed: 0 });
+    expect(report.closing).toEqual({ lent: 135, borrowed: 3500 });
+    expect(report.entries.map(({ id }) => id)).toEqual(["6", "3", "4"]);
+  });
+  it("aplica lo incobrable en su fecha y conserva separadas ambas direcciones", () => {
+    const report = summarizeStatement([...lines].reverse(), null, "2026-12-01");
+    expect(report.closing).toEqual({ lent: 0, borrowed: 2500 });
+    expect(report.entries.find(({ kind }) => kind === "writeOff")?.amount).toBe(
+      1.35,
+    );
+  });
+});

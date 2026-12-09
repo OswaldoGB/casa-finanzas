@@ -1,3 +1,5 @@
+import { ActionForm } from "@/features/projects/components/action-form";
+import { setPurchaseStaged } from "@/features/accounts/card-actions";
 import { readPurchaseItems, purchaseTotalCents } from "../purchase-items";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -335,6 +337,18 @@ export async function TransactionDetail({
             </div>
           ))}
         </section>
+      )}
+      {depositAccount?.type === "credit_card" && transaction.type === "expense" &&
+        transaction.status === "posted" && result.canEdit && options.canStagePurchases && (
+          <section className="rounded-xl border p-4">
+            <ActionForm action={setPurchaseStaged} label="Dejar compra staged" className="space-y-2">
+              <input type="hidden" name="card_id" value={depositAccount.id} />
+              <input type="hidden" name="transaction_id" value={transaction.id} />
+              <input type="hidden" name="staged" value="1" />
+              <p className="text-muted-foreground text-sm">Podrás programar y confirmar abonos desde la pestaña Abonos de la tarjeta.</p>
+              <Link href={`/accounts/${depositAccount.id}?section=abonos`} className="text-primary text-sm underline">Ver tarjeta</Link>
+            </ActionForm>
+          </section>
       )}
       <AttachmentsPanel
         transactionId={id}

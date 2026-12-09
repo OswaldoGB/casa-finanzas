@@ -1,7 +1,19 @@
 import "server-only";
-import { requireModule } from "@/features/permissions/queries";
+import { redirect } from "next/navigation";
+import { getAccess } from "@/features/permissions/queries";
+import { canAccess } from "@/features/permissions/modules";
+
+export async function requireNotificationAccess() {
+  const access = await getAccess();
+  const { profile, permissions } = access;
+  const reminders = canAccess(profile.role, permissions, "reminders", "view");
+  const cards = canAccess(profile.role, permissions, "accounts", "view");
+  if (!reminders && !cards) redirect("/access-pending");
+  return { ...access, reminders, cards };
+}
+
 export async function getNotificationUnreadCount() {
-  const { supabase, profile } = await requireModule("reminders");
+  const { supabase, profile } = await requireNotificationAccess();
   const { count, error } = await supabase
     .from("user_notifications")
     .select("id", { head: true, count: "exact" })
@@ -11,7 +23,7 @@ export async function getNotificationUnreadCount() {
   return count ?? 0;
 }
 export async function getNotifications(page = 1) {
-  const { supabase, profile } = await requireModule("reminders");
+  const { supabase, profile, reminders, cards } = await requireNotificationAccess();
   const [result, preferences, count] = await Promise.all([
     supabase
       .from("user_notifications")
@@ -33,7 +45,7 @@ export async function getNotifications(page = 1) {
   ]);
   if (result.error || preferences.error || count.error)
     throw new Error("No se pudo cargar la bandeja.");
-  const ids = [...new Set((result.data ?? []).map((n) => n.reminder_id))],
+  const ids = [...new Set((result.data ?? []).flatMap((n) => n.reminder_id ? [n.reminder_id] : []))],
     records = ids.length
       ? await supabase
           .from("reminders")
@@ -48,5 +60,7 @@ export async function getNotifications(page = 1) {
     preferences: preferences.data,
     count: result.count ?? 0,
     unread: count.count ?? 0,
+    reminders,
+    cards,
   };
 }

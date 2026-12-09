@@ -22,12 +22,9 @@ export default async function AppLayout({
   detail: React.ReactNode;
 }) {
   const { profile, permissions, accent } = await getAccess();
-  const hasReminders = canAccess(
-    profile.role,
-    permissions,
-    "reminders",
-    "view",
-  );
+  const hasNotifications =
+    canAccess(profile.role, permissions, "reminders", "view") ||
+    canAccess(profile.role, permissions, "accounts", "view");
   // Respaldo del cron diario: corre después de enviar la respuesta para no
   // bloquear el render. Lo generado aparece en la siguiente navegación.
   after(async () => {
@@ -69,7 +66,7 @@ export default async function AppLayout({
       <Suspense>
         <AppToolsRail
           userId={profile.id}
-          hasReminders={hasReminders}
+          hasNotifications={hasNotifications}
           manuals={visibleManuals(profile.role, permissions)}
         />
       </Suspense>
@@ -84,7 +81,7 @@ export default async function AppLayout({
 async function AppToolsRail(
   props: Omit<React.ComponentProps<typeof ToolsRail>, "unread">,
 ) {
-  const unread = props.hasReminders
+  const unread = props.hasNotifications
     ? await getNotificationUnreadCount().catch((error) => {
         console.error("No se pudieron contar los avisos.", error);
         return 0;

@@ -3,7 +3,7 @@ import { requireAdmin } from "@/features/permissions/queries";
 
 export async function getRecurringSettings() {
   const { supabase, profile } = await requireAdmin();
-  const [rules, accounts, categories, methods] = await Promise.all([
+  const [rules, accounts, categories, methods, overrides] = await Promise.all([
     supabase
       .from("recurring_rules")
       .select("*")
@@ -25,11 +25,15 @@ export async function getRecurringSettings() {
       .select("id,name,type,account_id,is_archived")
       .eq("household_id", profile.household_id)
       .order("name"),
+    supabase.from("recurring_occurrence_overrides").select("*").eq("household_id", profile.household_id),
   ]);
-  if (rules.error || accounts.error || categories.error || methods.error)
+  if (rules.error || accounts.error || categories.error || methods.error || overrides.error)
     throw new Error("No se pudieron cargar los recurrentes.");
   return {
-    rules: rules.data ?? [],
+    rules: (rules.data ?? []).map((rule) => ({
+      ...rule,
+      override: overrides.data?.find((row) => row.rule_id === rule.id && row.scheduled_on === rule.next_run_date),
+    })),
     accounts: accounts.data ?? [],
     categories: categories.data ?? [],
     methods: methods.data ?? [],

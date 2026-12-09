@@ -365,6 +365,8 @@ export type Database = {
       };
       card_purchase_tracks: {
         Row: {
+          staged: boolean;
+          assigned_closes_on: string | null;
           card_id: string;
           created_at: string;
           created_by: string;
@@ -373,6 +375,8 @@ export type Database = {
           transaction_id: string;
         };
         Insert: {
+          staged?: boolean;
+          assigned_closes_on?: string | null;
           card_id: string;
           created_at?: string;
           created_by: string;
@@ -381,6 +385,8 @@ export type Database = {
           transaction_id: string;
         };
         Update: {
+          staged?: boolean;
+          assigned_closes_on?: string | null;
           card_id?: string;
           created_at?: string;
           created_by?: string;
@@ -812,6 +818,7 @@ export type Database = {
       };
       loans: {
         Row: {
+          person_id: string | null;
           direction: string
           already_recorded: boolean;
           amount: number;
@@ -830,6 +837,7 @@ export type Database = {
           written_off_at: string | null;
         };
         Insert: {
+          person_id?: string | null;
           direction?: string
           already_recorded?: boolean;
           amount: number;
@@ -848,6 +856,7 @@ export type Database = {
           written_off_at?: string | null;
         };
         Update: {
+          person_id?: string | null;
           direction?: string
           already_recorded?: boolean;
           amount?: number;
@@ -1274,6 +1283,7 @@ export type Database = {
       savings_goals: {
         Row: {
           cadence: string | null
+          monthly_cycle_mode: string | null
           cycle_start: string | null
           last_purchase_date: string | null
           last_purchase_transaction_id: string | null
@@ -1292,6 +1302,7 @@ export type Database = {
         };
         Insert: {
           cadence?: string | null
+          monthly_cycle_mode?: string | null
           cycle_start?: string | null
           last_purchase_date?: string | null
           last_purchase_transaction_id?: string | null
@@ -1310,6 +1321,7 @@ export type Database = {
         };
         Update: {
           cadence?: string | null
+          monthly_cycle_mode?: string | null
           cycle_start?: string | null
           last_purchase_date?: string | null
           last_purchase_transaction_id?: string | null
@@ -1741,6 +1753,7 @@ export type Database = {
       };
       transactions: {
         Row: {
+          staged_at_creation: boolean;
           purchase_place: string | null
           purchase_items: Json
           account_id: string | null;
@@ -1766,6 +1779,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          staged_at_creation?: boolean;
           purchase_place?: string | null
           purchase_items?: Json
           account_id?: string | null;
@@ -1791,6 +1805,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          staged_at_creation?: boolean;
           purchase_place?: string | null
           purchase_items?: Json
           account_id?: string | null;

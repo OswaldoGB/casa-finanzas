@@ -3,12 +3,12 @@ import type { Manual } from "../types";
 export default {
   title: "Proyecciones",
   summary:
-    "Anticipa cuánto efectivo tendrás al cierre de cada mes y prueba qué pasaría con un ingreso o gasto extra.",
+    "Consulta lo que entra y sale en los próximos días o al cierre de cada mes. Puedes simular un ingreso, gasto o cobro de préstamo.",
   sections: [
     {
       title: "Ver tu proyección",
       steps: [
-        "Elige el **Horizonte**: **3 meses**, **6 meses** o **12 meses**.",
+        "Empieza en **Próximos 30 días** o cambia a **Próximos 14 días**. Consulta el saldo más bajo y el saldo estimado al cierre de cada día con movimientos. En **Por mes**, elige 3, 6 o 12 meses.",
         "Revisa **Efectivo actual** (efectivo, cuentas bancarias y ahorros) y **Saldo al final del horizonte**.",
         "Mira la gráfica **Efectivo al cierre de cada mes** y la tabla con **Entradas**, **Salidas previstas** y **Saldo** por mes.",
       ],
@@ -51,7 +51,7 @@ export default {
       title: "Usar el calendario",
       text: "Podrás ver las quincenas activas en la proyección del período. En móvil, el botón central te lleva a **¿Y si…?** para simular un ingreso o gasto.",
       tips: [
-        "Los abonos staged programados y el calendario diario de caja están previstos. La proyección actual considera las obligaciones de tarjeta, cuotas y recurrentes según sus reglas.",
+        "Si quieres probar cuándo te devolverán un préstamo, elígelo en **¿Y si…?** y cambia la fecha del cobro para comparar. Los abonos staged programados antes del vencimiento adelantan parte del pago de la tarjeta en el calendario sin duplicar la salida.",
       ],
     },
   ],

@@ -3,7 +3,10 @@
 import { z } from "zod";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { processRecurringForHousehold } from "@/features/recurring/process-due";
 import { redirect } from "next/navigation";
+import { canAccess } from "@/features/permissions/modules";
 import { requireModule } from "@/features/permissions/queries";
 import type { FormState } from "@/features/auth/schemas";
 import { transactionIdSchema, transactionSchema } from "./schemas";
@@ -14,7 +17,7 @@ export async function saveTransaction(
   _: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const { supabase, profile } = await requireModule("transactions", "edit");
+  const { supabase, profile, permissions } = await requireModule("transactions", "edit");
   const parsed = transactionSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success)
     return { fieldErrors: parsed.error.flatten().fieldErrors };
@@ -93,7 +96,7 @@ export async function saveTransaction(
   const [accounts, category, method, project] = await Promise.all([
     supabase
       .from("accounts")
-      .select("id,is_archived")
+      .select("id,is_archived,type")
       .eq("household_id", profile.household_id)
       .in("id", accountIds),
     values.category_id
@@ -160,6 +163,11 @@ export async function saveTransaction(
         method.data.id !== existing?.data?.payment_method_id))
   )
     return { error: "El método de pago no está disponible." };
+  const staged = !id && formData.get("stage_purchase") === "on";
+  if (staged && (values.type !== "expense" ||
+    accounts.data.find((item) => item.id === values.account_id)?.type !== "credit_card" ||
+    !canAccess(profile.role, permissions, "accounts", "edit")))
+    return { error: "Solo puedes dejar staged una compra en una tarjeta que puedes editar." };
   const result = id
     ? await supabase
         .from("transactions")
@@ -175,6 +183,7 @@ export async function saveTransaction(
           household_id: profile.household_id,
           created_by: profile.id,
           status: "posted",
+          staged_at_creation: staged,
         })
         .select("id")
         .single();
@@ -186,6 +195,7 @@ export async function saveTransaction(
     };
   revalidatePath("/transactions");
   revalidatePath("/accounts");
+  revalidatePath("/dashboard");
   revalidatePath("/projects");
   return {
     ok: id ? "Movimiento actualizado." : "Movimiento creado.",
@@ -275,6 +285,10 @@ export async function confirmTransaction(
     "/projections",
   ])
     revalidatePath(path);
+  after(async () => {
+    try { await processRecurringForHousehold(profile.household_id); }
+    catch (error) { console.error("No se pudieron preparar las provisiones.", error); }
+  });
   return { ok: "Movimiento confirmado." };
 }
 

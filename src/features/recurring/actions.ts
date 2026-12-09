@@ -175,3 +175,40 @@ export async function deleteRecurringRule(
   revalidatePath("/settings");
   return { ok: "Recurrente eliminado." };
 }
+
+export async function findOccurrenceMovements(ruleId: string) {
+  const { supabase, profile } = await requireAdmin();
+  const id = idSchema.parse(ruleId);
+  const { data: rule, error } = await supabase.from("recurring_rules")
+    .select("type,account_id,destination_account_id").eq("household_id", profile.household_id).eq("id", id).single();
+  if (error) throw error;
+  const query = supabase.from("transactions")
+    .select("id,date,amount,description").eq("household_id", profile.household_id)
+    .eq("status", "posted").eq("type", rule.type).is("recurring_rule_id", null)
+    .order("date", { ascending: false }).limit(30);
+  if (rule.account_id) query.eq("account_id", rule.account_id);
+  else query.is("account_id", null);
+  if (rule.destination_account_id) query.eq("destination_account_id", rule.destination_account_id);
+  else query.is("destination_account_id", null);
+  const result = await query;
+  if (result.error) throw result.error;
+  return result.data;
+}
+
+export async function editNextOccurrence(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const parsed = z.object({
+    rule: idSchema, slot: z.string().date(), operation: z.enum(["reschedule", "skip", "link", "reset"]),
+    date: z.string().date().optional(), amount: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/).transform(Number).optional(),
+    movement: idSchema.optional(),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: "Revisa la fecha, el monto o el movimiento seleccionado." };
+  const { rule, slot, operation, date, amount, movement } = parsed.data;
+  const { error } = await supabase.rpc("set_next_recurring_override", {
+    p_rule_id: rule, p_slot: slot, p_operation: operation, p_effective_on: date ?? null,
+    p_amount: amount ?? null, p_link: movement ?? null,
+  });
+  if (error) return { error: error.code === "23505" ? "Ese movimiento ya está vinculado a otra ocurrencia." : error.message };
+  for (const path of ["/settings", "/transactions", "/dashboard", "/projections", "/savings"]) revalidatePath(path);
+  return { ok: "Se actualizó solo la próxima ocurrencia." };
+}

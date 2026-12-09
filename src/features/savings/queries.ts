@@ -3,14 +3,18 @@ import { requireModule } from "@/features/permissions/queries";
 import { canAccess } from "@/features/permissions/modules";
 import { todayInTimeZone } from "@/features/recurring/processing";
 import { savingsSnapshotSchema } from "./schemas";
+import { decimalToCents } from "@/features/finance/balances";
 export async function getSavings() {
   const { supabase, profile, permissions } = await requireModule("savings");
   const canSeeExpenses = canAccess(profile.role, permissions, "transactions", "view");
-  const [snapshot, accounts, household, expenses] = await Promise.all([
+  const canOperate =
+    canAccess(profile.role, permissions, "savings", "edit") &&
+    canAccess(profile.role, permissions, "transactions", "edit");
+  const [snapshot, accounts, household, expenses, incomeRules, provisionRules, provisionEntries, balances] = await Promise.all([
     supabase.rpc("savings_snapshot", { p_module: "savings" }),
     supabase
       .from("accounts")
-      .select("id,name")
+      .select("id,name,type")
       .eq("household_id", profile.household_id)
       .eq("is_archived", false)
       .neq("type", "credit_card")
@@ -31,6 +35,14 @@ export async function getSavings() {
           .order("date", { ascending: false })
           .limit(40)
       : Promise.resolve({ data: [], error: null }),
+    canSeeExpenses
+      ? supabase.from("recurring_rules").select("id,name,account_id,next_run_date,amount,is_active,start_date,end_date,frequency,interval_count")
+          .eq("household_id", profile.household_id).eq("type", "income").order("name")
+      : null,
+    supabase.from("income_provision_rules").select("*").eq("household_id", profile.household_id),
+    supabase.from("income_provision_entries").select("id,goal_id,requested,applied,pending,scheduled_on")
+      .eq("household_id", profile.household_id).gt("pending", 0),
+    canOperate ? supabase.rpc("account_balances") : null,
   ]);
   if (snapshot.error || accounts.error || household.error)
     throw new Error("No se pudieron cargar las metas.");
@@ -66,16 +78,35 @@ export async function getSavings() {
     const name = projectNames.get(project_id);
     return name ? [[goal_id, { id: project_id, name }] as const] : [];
   }));
+  const linkedProjects = new Set(projects?.[0].data?.map(({ project_id }) => project_id));
+  const availableProjects = canAccess(profile.role, permissions, "projects", "edit")
+    && canAccess(profile.role, permissions, "savings", "edit")
+    ? (projects?.[1].data ?? []).filter((project) => !linkedProjects.has(project.id))
+    : [];
+  const goals = savingsSnapshotSchema.parse(snapshot.data);
+  const reservedByAccount = new Map<string, number>();
+  for (const goal of goals) {
+    if (goal.account_id)
+      reservedByAccount.set(goal.account_id, (reservedByAccount.get(goal.account_id) ?? 0) + decimalToCents(goal.balance));
+  }
+  const provisionAvailable = Object.fromEntries((balances?.data ?? []).map(({ account_id, balance }) => [
+    account_id, (decimalToCents(balance) - (reservedByAccount.get(account_id) ?? 0)) / 100,
+  ]));
   return {
     goalExpenses,
+    incomeRules: incomeRules?.data ?? [],
+    provisionRules: provisionRules.data ?? [],
+    provisionEntries: provisionEntries.data ?? [],
+    provisionsUnavailable: Boolean(incomeRules?.error || provisionRules.error || provisionEntries.error),
+    provisionAvailable,
+
     goalProjects,
-    goals: savingsSnapshotSchema.parse(snapshot.data),
+    availableProjects,
+    goals,
     accounts: accounts.data ?? [],
     expenses: expenses.data ?? [],
     today: todayInTimeZone(new Date(), household.data!.timezone),
     canEdit: canAccess(profile.role, permissions, "savings", "edit"),
-    canOperate:
-      canAccess(profile.role, permissions, "savings", "edit") &&
-      canAccess(profile.role, permissions, "transactions", "edit"),
+    canOperate,
   };
 }

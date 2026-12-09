@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { projectCash, type ProjectionInput } from "./logic";
+import {
+  projectCash,
+  projectCashCalendar,
+  type ProjectionInput,
+} from "./logic";
 
 const base: ProjectionInput = {
   today: "2026-01-20",
@@ -313,4 +317,113 @@ describe("proyección de efectivo", () => {
     ).toEqual([950, 937.66, 937.66]);
     expect(input.accounts[0].balance).toBe(1000);
   });
+});
+
+it("ubica el saldo mínimo en su fecha y mueve un cobro simulado sin cambiar la base", () => {
+  const input: ProjectionInput = {
+    ...base,
+    recurring: [
+      { ...rule, name: "Súper", amount: 120, next_run_date: "2026-01-23" },
+      {
+        ...rule,
+        id: "salary",
+        name: "Quincena",
+        type: "income",
+        amount: 400,
+        next_run_date: "2026-02-14",
+      },
+    ],
+  };
+  const baseline = projectCashCalendar(input, 30);
+  expect(baseline.lowest).toEqual({ date: "2026-01-23", balance: 880 });
+  expect(baseline.final).toBe(1280);
+  expect(projectCashCalendar(input, 14).final).toBe(880);
+  expect(
+    projectCashCalendar(input, 30, {
+      type: "income",
+      amount: 150,
+      date: "2026-01-22",
+      name: "Cobro",
+    }).lowest.balance,
+  ).toBe(1000);
+  expect(
+    projectCashCalendar(input, 30, {
+      type: "income",
+      amount: 150,
+      date: "2026-01-25",
+      name: "Cobro",
+    }).lowest.balance,
+  ).toBe(880);
+});
+
+it("cuenta una transferencia a tarjeta y el remanente del corte una sola vez", () => {
+  const input: ProjectionInput = {
+    ...base,
+    accounts: [
+      ...base.accounts,
+      {
+        ...base.accounts[0],
+        id: "card",
+        name: "Visa",
+        type: "credit_card",
+        balance: 300,
+        statement_closing_day: 15,
+        payment_due_day: 25,
+        statement_close: "2026-01-15",
+        statement_unpaid: 300,
+        reconciled_payments: [{ dueOn: "2026-01-25", unpaid: 300 }],
+      },
+    ],
+    recurring: [
+      {
+        ...rule,
+        type: "transfer",
+        amount: 100,
+        name: "Abono tarjeta",
+        next_run_date: "2026-01-22",
+        destination_account_id: "card",
+      },
+    ],
+  };
+  const calendar = projectCashCalendar(input, 14);
+  expect(calendar.days.map((day) => [day.date, day.balance])).toEqual([
+    ["2026-01-22", 900],
+    ["2026-01-25", 700],
+  ]);
+  expect(calendar.days[1].events).toEqual([
+    { date: "2026-01-25", name: "Visa", kind: "card", amount: -200 },
+  ]);
+});
+
+it("un abono staged reduce únicamente su corte y no traslada un vencimiento que ya pasó", () => {
+  const input: ProjectionInput = {
+    ...base,
+    accounts: [
+      ...base.accounts,
+      {
+        ...base.accounts[0],
+        id: "card",
+        name: "Visa",
+        type: "credit_card",
+        balance: 300,
+        statement_closing_day: 15,
+        payment_due_day: 25,
+        statement_close: "2026-01-15",
+        statement_unpaid: 300,
+        reconciled_payments: [
+          { dueOn: "2026-01-23", unpaid: 100 },
+          { dueOn: "2026-01-25", unpaid: 200 },
+        ],
+      },
+    ],
+    stagedPlans: [
+      { id: "on-time", card: "card", due: "2026-01-25", date: "2026-01-22", amount: 60, name: "Abono programado" },
+      { id: "late", card: "card", due: "2026-01-23", date: "2026-01-24", amount: 40, name: "Abono tardío" },
+    ],
+  };
+  expect(projectCashCalendar(input, 14).days.map((day) => [day.date, day.balance])).toEqual([
+    ["2026-01-22", 940],
+    ["2026-01-23", 840],
+    ["2026-01-25", 700],
+  ]);
 });

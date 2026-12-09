@@ -15,7 +15,7 @@ describe("manuales", () => {
     const all = visibleManuals("admin", {});
     expect(manualForPath("/accounts/abc", all)?.key).toBe("accounts");
     expect(manualForPath("/lists/x/y", all)?.key).toBe("lists");
-    expect(manualForPath("/notifications", all)).toBeNull();
+    expect(manualForPath("/notifications", all)?.key).toBe("notifications");
   });
 });
 
@@ -23,7 +23,7 @@ describe("contenido de los manuales", () => {
   it("cada pantalla del menú tiene un manual completo que se puede cargar", async () => {
     const { loadManual } = await import("./registry");
     const all = visibleManuals("admin", {});
-    expect(all).toHaveLength(15);
+    expect(all).toHaveLength(16);
     for (const entry of all) {
       const m = await loadManual(entry.key);
       expect(m.title, entry.key).toBeTruthy();

@@ -14,6 +14,7 @@ const LOADERS: Record<string, () => Promise<{ default: Manual }>> = {
   loans: () => import("./content/loans"),
   savings: () => import("./content/savings"),
   reminders: () => import("./content/reminders"),
+  notifications: () => import("./content/notifications"),
   lists: () => import("./content/lists"),
   shopping: () => import("./content/shopping"),
   inventory: () => import("./content/inventory"),
@@ -30,7 +31,7 @@ export function visibleManuals(
   permissions: PermissionMap,
 ): ManualEntry[] {
   const groups = [...NAV, { label: "Configuración", items: [SETTINGS_ITEM] }];
-  return groups.flatMap((group) =>
+  const entries = groups.flatMap((group) =>
     group.items
       .filter((item) => item.href.slice(1) in LOADERS)
       .filter((item) =>
@@ -40,6 +41,9 @@ export function visibleManuals(
       )
       .map((item) => ({ key: item.href.slice(1), title: item.label, group: group.label })),
   );
+  if (canAccess(role, permissions, "reminders", "view") || canAccess(role, permissions, "accounts", "view"))
+    entries.push({ key: "notifications", title: "Notificaciones", group: "Configuración" });
+  return entries;
 }
 
 /** Manual de la pantalla actual (incluye subrutas: /accounts/123 → accounts). */

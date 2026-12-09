@@ -1,3 +1,5 @@
+import { getReportComparison } from "@/features/reports/comparison-query";
+import { compareCategories } from "@/features/reports/comparison";
 import { getInventory } from "@/features/inventory/queries";
 import "server-only";
 import { z } from "zod";
@@ -155,13 +157,23 @@ export async function exportRows(
       return exported;
     });
   if (target === "reports") {
-    const data = await getAnalytics(
-      "reports",
-      params.get("from") ?? undefined,
-      params.get("to") ?? undefined,
-    );
+    const from = params.get("from") ?? undefined;
+    const to = params.get("to") ?? undefined;
+    const [data, prior] = await Promise.all([
+      getAnalytics("reports", from, to),
+      getReportComparison(from, to),
+    ]);
     return [
       { sección: "Totales", ...data.totals, desde: data.from, hasta: data.to },
+      { sección: "Período anterior", income: prior.income, expense: prior.expense, desde: prior.previous.from, hasta: prior.previous.to },
+      ...compareCategories(data.categories, prior.categories, data.totals.expense).map((row) => ({
+        sección: "Comparativo por categoría",
+        categoría: row.name,
+        actual: row.actual,
+        anterior: row.prior,
+        variación: row.change,
+        participación_porcentaje: Math.round(row.share * 10000) / 100,
+      })),
       ...data.categories.map((row) => ({
         sección: "Gastos por categoría",
         ...row,
@@ -197,6 +209,8 @@ export async function exportRows(
         const value = params.get(filter);
         if (date(value)) query = query[operator]("date", value!);
       }
+      const status = params.get("status");
+      if (status === "posted" || status === "pending") query = query.filter("status", "eq", status);
       const type = params.get("type");
       if (type && ["income", "expense", "transfer"].includes(type))
         query = query.filter("type", "eq", type);

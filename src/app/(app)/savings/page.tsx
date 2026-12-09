@@ -1,3 +1,4 @@
+import { IncomeProvisionPanel } from "@/features/savings/components/income-provision-panel";
 import Link from "next/link";
 import { ExportButtons } from "@/features/exports/components/export-buttons";
 import { unredeemGoalExpense } from "@/features/savings/actions";
@@ -12,6 +13,8 @@ import {
 } from "@/features/savings/components/savings-forms";
 import { provisionPlan } from "@/features/savings/paydays";
 import { formatUSD } from "@/lib/format";
+import { ActionForm } from "@/features/projects/components/action-form";
+import { linkProjectGoal } from "@/features/projects/funding-actions";
 export const metadata = { title: "Ahorros y reservas" };
 export default async function SavingsPage() {
   const data = await getSavings();
@@ -49,7 +52,8 @@ export default async function SavingsPage() {
                 data.today,
                 goal.target_date,
               );
-              const plan = provisionPlan({ ...goal, balance: saved }, data.today);
+              const hasIncomeRule = data.provisionRules.some((rule) => rule.goal_id === goal.id);
+              const plan = hasIncomeRule ? null : provisionPlan({ ...goal, balance: saved }, data.today);
               const period = goal.cadence === "mensual" ? "este mes" : "esta quincena";
               return (
                 <article
@@ -141,6 +145,25 @@ export default async function SavingsPage() {
                       ? "Dinero en cuenta vinculada"
                       : "Apartado virtual; no altera el saldo bancario"}
                   </p>
+                  {goal.type === "provision" && goal.account_id && (
+                    <IncomeProvisionPanel goal={goal} today={data.today} data={data} />
+                  )}
+                  {goal.type === "goal" && !project && data.availableProjects.length > 0 && (
+                    <details className="mt-4">
+                      <summary className="cursor-pointer text-sm font-medium">Vincular a un viaje o proyecto</summary>
+                      <ActionForm action={linkProjectGoal} label="Vincular meta" className="mt-2 space-y-2">
+                        <input type="hidden" name="goal" value={goal.id} />
+                        <input type="hidden" name="from_savings" value="1" />
+                        <label className="grid gap-1 text-sm">
+                          Viaje o proyecto
+                          <select name="project" defaultValue="" required className="bg-background w-full rounded-lg border px-3 py-2">
+                            <option value="">Elige un proyecto</option>
+                            {data.availableProjects.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                          </select>
+                        </label>
+                      </ActionForm>
+                    </details>
+                  )}
                   {data.canOperate && (
                     <details className="mt-4">
                       <summary className="cursor-pointer text-sm">

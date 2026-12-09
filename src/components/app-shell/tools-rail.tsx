@@ -52,19 +52,19 @@ const railButton =
 export function ToolsRail({
   unread,
   userId,
-  hasReminders,
+  hasNotifications,
   manuals,
 }: {
   unread: number;
   userId: string;
-  hasReminders: boolean;
+  hasNotifications: boolean;
   manuals: ManualEntry[];
 }) {
   const hidden = useSyncExternalStore(subscribe, readHidden, () => false);
   const { state, isMobile, openMobile, toggleSidebar } = useSidebar();
   const pathname = usePathname();
   const current = manualForPath(pathname, manuals);
-  const inboxError = useInboxSync(userId, hasReminders);
+  const inboxError = useInboxSync(userId, hasNotifications);
 
   const [notices, setNotices] = useState<Notices | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -125,7 +125,7 @@ export function ToolsRail({
         >
           <MenuIcon className="size-5" />
         </button>
-        <Popover onOpenChange={(open) => open && hasReminders && recentNotices().then(setNotices).catch(() => setNotices(null))}>
+        <Popover onOpenChange={(open) => open && hasNotifications && recentNotices().then(setNotices).catch(() => setNotices(null))}>
           <PopoverTrigger asChild>
             <button
               type="button"
@@ -143,9 +143,9 @@ export function ToolsRail({
           </PopoverTrigger>
           <PopoverContent side="left" align="start" className="max-h-[70vh] w-80 overflow-y-auto p-4">
             <p className="text-primary text-xs font-semibold tracking-wider uppercase">Notificaciones</p>
-            {!hasReminders ? (
+            {!hasNotifications ? (
               <p className="text-muted-foreground mt-3 text-sm">
-                Aquí verás tus avisos cuando tengas acceso a Recordatorios.
+                Aquí verás tus avisos cuando tengas acceso a Billetera o Recordatorios.
               </p>
             ) : notices === null ? (
               <p className="text-muted-foreground mt-3 text-sm">Cargando…</p>

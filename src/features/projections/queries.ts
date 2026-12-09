@@ -1,4 +1,9 @@
 import "server-only";
+import { z } from "zod";
+import { canAccess } from "@/features/permissions/modules";
+import { savingsSnapshotSchema } from "@/features/savings/schemas";
+import { loanSnapshotSchema } from "@/features/loans/schemas";
+import { spendableBalance } from "@/features/dashboard/summary";
 import { requireModule } from "@/features/permissions/queries";
 import { cardObligations } from "@/features/accounts/card-settlement";
 import { cardStatementCycle } from "@/features/finance/card-cycle";
@@ -6,11 +11,20 @@ import { projectionInputSchema } from "./schemas";
 import { collectPages } from "../exports/format";
 
 export async function getProjectionInputs() {
-  const { supabase, profile } = await requireModule("projections");
-  const { data, error } = await supabase.rpc("projection_inputs", {
-    p_months: 12,
-  });
-  if (error) throw new Error("No se pudo cargar la proyección de efectivo.");
+  const { supabase, profile, permissions } = await requireModule("projections");
+  const [{ data, error }, savings, loans, staged, overrides] = await Promise.all([
+    supabase.rpc("projection_inputs", { p_months: 12 }),
+    canAccess(profile.role, permissions, "savings", "view")
+      ? supabase.rpc("savings_snapshot", { p_module: "savings" })
+      : null,
+    canAccess(profile.role, permissions, "loans", "view")
+      ? supabase.rpc("loan_snapshot", { p_module: "loans" })
+      : null,
+    supabase.rpc("project_staged_purchase_plans"),
+    supabase.from("recurring_occurrence_overrides").select("rule_id,scheduled_on,operation,effective_on,amount").eq("household_id", profile.household_id),
+  ]);
+  if (error || staged.error || overrides.error)
+    throw new Error("No se pudo cargar la proyección de efectivo.");
   const parsed = projectionInputSchema.parse(data);
   const { data: statements, error: statementError } = await supabase
     .from("card_statements")
@@ -58,7 +72,39 @@ export async function getProjectionInputs() {
   const installments = schedules.flat();
   return {
     ...parsed,
+    overrides: overrides.data ?? [],
+    stagedPlans: z
+      .array(
+        z.object({
+          id: z.string().uuid(),
+          card: z.string().uuid(),
+          date: z.string().date(),
+          amount: z.number(),
+          name: z.string(),
+          due: z.string().date().nullable(),
+        }),
+      )
+      .parse(staged.data),
+
     installments,
+    reserved: savings?.data
+      ? spendableBalance(
+          parsed.accounts,
+          savingsSnapshotSchema.parse(savings.data),
+        ).reserved
+      : undefined,
+    collectibleLoans: loans?.data
+      ? loanSnapshotSchema
+          .parse(loans.data)
+          .filter((loan) => loan.direction === "lent" && loan.pending > 0)
+          .map((loan) => ({
+            id: loan.id,
+            name: loan.debtor,
+            pending: loan.pending,
+            due: loan.expected_payment_date,
+          }))
+      : [],
+
     accounts: parsed.accounts.map((account) => {
       if (
         account.type !== "credit_card" ||

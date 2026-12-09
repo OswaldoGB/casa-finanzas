@@ -4,7 +4,8 @@ import { requireModule } from "@/features/permissions/queries";
 import { contributed, savingsSnapshotSchema } from "@/features/savings/schemas";
 import { formatUSD } from "@/lib/format";
 import { ActionForm } from "./action-form";
-import { assignGoalExpenses, linkProjectGoal } from "../funding-actions";
+import { assignGoalExpenses, createProjectGoal, linkProjectGoal } from "../funding-actions";
+import { MoneyInput } from "@/components/ui/money-input";
 
 export async function ProjectFunding({
   id,
@@ -41,6 +42,10 @@ export async function ProjectFunding({
   const goals = savingsSnapshotSchema.parse(snapshot.data);
   const goal = goals.find((candidate) => candidate.id === link.data?.goal_id);
   if (!goal && !canLink) return null;
+  const accounts = canLink && !goal
+    ? await supabase.from("accounts").select("id,name").eq("household_id", profile.household_id)
+        .eq("is_archived", false).neq("type", "credit_card").order("name")
+    : null;
 
   const goalExpenses =
     goal && canAssign
@@ -135,12 +140,35 @@ export async function ProjectFunding({
                   ))}
               </select>
             </label>
-            <Link
-              href="/savings#new-savings"
-              className="text-primary text-sm underline"
-            >
-              Crear una meta en Ahorros
-            </Link>
+          </ActionForm>
+        </details>
+      )}
+      {canLink && !goal && (
+        <details>
+          <summary className="cursor-pointer text-sm font-medium">Crear y vincular una meta</summary>
+          <ActionForm action={createProjectGoal} label="Crear meta" className="mt-3 grid gap-3 text-sm">
+            <input type="hidden" name="project" value={id} />
+            <label className="grid gap-1">
+              Nombre
+              <input name="name" maxLength={100} required className="bg-background rounded-lg border px-3 py-2" />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1">
+                Objetivo (USD)
+                <MoneyInput name="amount" min={0.01} max={999999999999.99} defaultValue={budget > 0 ? budget : undefined} required />
+              </label>
+              <label className="grid gap-1">
+                Fecha objetivo
+                <input name="date" type="date" className="bg-background rounded-lg border px-3 py-2" />
+              </label>
+            </div>
+            <label className="grid gap-1">
+              Cuenta donde apartas el dinero
+              <select name="account" defaultValue="" className="bg-background rounded-lg border px-3 py-2">
+                <option value="">Apartado virtual</option>
+                {accounts?.data?.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+              </select>
+            </label>
           </ActionForm>
         </details>
       )}

@@ -46,6 +46,7 @@ export default async function TransactionsPage({
     from: first("from"),
     to: first("to"),
     type: first("type"),
+    status: first("status"),
     account: first("account"),
     category: first("category"),
     method: first("method"),
@@ -131,6 +132,18 @@ export default async function TransactionsPage({
               <option value="income">Ingresos</option>
               <option value="expense">Gastos</option>
               <option value="transfer">Transferencias</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs">
+            Estado
+            <select
+              name="status"
+              defaultValue={filters.status}
+              className={selectClass}
+            >
+              <option value="">Todos</option>
+              <option value="posted">Publicados</option>
+              <option value="pending">Pendientes</option>
             </select>
           </label>
           <label className="grid gap-1 text-xs">

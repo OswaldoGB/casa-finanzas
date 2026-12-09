@@ -68,7 +68,16 @@ export default {
       text: "Toca **Ver abonos** para consultar fecha, cuenta, importe, quién lo registró y el desglose por ítem, si existe. En **Por persona**, abre la ficha y despliega **Saldados e incobrables** si buscas un préstamo cerrado.",
       tips: [
         "Al crear un préstamo puedes vincular compras con ítems y elegir cantidades. Se registra como ya incluido en el saldo.",
-        "Vincular compras a préstamos existentes, alertar por el vencimiento de su tarjeta y exportar estados por persona en PNG o PDF están previstos.",
+        "En **Por persona → Estado de cuenta**, elige el cierre o un rango y toca **Ver estado**. Descarga el PDF completo o cada página como PNG. Puedes incluir cuentas y notas si quieres compartirlas.",
+      ],
+    },
+    {
+      title: "Vincular una compra a un préstamo existente",
+      text: "Abre **Vincular compra y revisar corte** y busca el gasto. Si tiene ítems, indica las unidades que corresponden a ese préstamo. Si no tiene ítems, escribe el importe. Ajusta el corte si el banco procesó la compra después.",
+      tips: [
+        "El vínculo conserva el monto y los abonos previos. Si la compra fue con tarjeta, verás la fecha de pago del corte o una fecha estimada.",
+        "En **Registrar abono**, abre **Abonar a ítems de compras vinculadas** para indicar cuánto pagaron de cada renglón. **Ver abonos** muestra el desglose nuevo y conserva los abonos generales anteriores.",
+        "Los avisos se agrupan por corte en la bandeja y llegan a los dispositivos que hayas activado. Cuando la tarjeta se paga, el vínculo sigue mostrando si queda saldo por recuperar.",
       ],
     },
   ],

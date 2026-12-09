@@ -9,7 +9,8 @@ const claimsSchema = z.array(
     id: z.string().uuid(),
     lease_token: z.string().uuid(),
     notification_id: z.string().uuid(),
-    reminder_id: z.string().uuid(),
+    reminder_id: z.string().uuid().nullable(),
+    finance_card_id: z.string().uuid().nullable(),
     message: z.string(),
     subscription_id: z.string().uuid(),
     endpoint: z.string(),
@@ -19,17 +20,21 @@ const claimsSchema = z.array(
 );
 export async function processDueNotifications(now = new Date()) {
   const admin = createAdminClient();
-  const prepared = await admin.rpc("prepare_reminder_notifications", {
-    p_now: now.toISOString(),
-  });
-  if (prepared.error) throw new Error("No se pudo preparar la bandeja");
+  const args = { p_now: now.toISOString() };
+  const [reminders, cards] = await Promise.all([
+    admin.rpc("prepare_reminder_notifications", args),
+    admin.rpc("prepare_card_notifications", args),
+  ]);
+  if (reminders.error || cards.error)
+    throw new Error("No se pudo preparar la bandeja");
+  const prepared = { reminders: reminders.data, cards: cards.data };
   const configured = !!(
     process.env.NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY &&
     process.env.WEB_PUSH_PRIVATE_KEY &&
     process.env.WEB_PUSH_SUBJECT
   );
   if (!configured)
-    return { prepared: prepared.data, configured: false, sent: 0 };
+    return { prepared, configured: false, sent: 0 };
   const result = await admin.rpc("claim_notification_deliveries", {
     p_limit: 50,
     p_now: now.toISOString(),
@@ -86,7 +91,9 @@ export async function processDueNotifications(now = new Date()) {
               await sendPush(c, {
                 message: c.message,
                 tag: `cf-${c.notification_id}`,
-                url: `/reminders/${c.reminder_id}`,
+                url: c.finance_card_id
+                  ? `/accounts/${c.finance_card_id}`
+                  : `/reminders/${c.reminder_id}`,
               });
             },
             finish,
@@ -96,14 +103,14 @@ export async function processDueNotifications(now = new Date()) {
         } catch {
           failed++;
           console.error(
-            "No se completó una entrega de recordatorios; se recuperará su reserva",
+            "No se completó una entrega de avisos; se recuperará su reserva",
           );
         }
       }
     }),
   );
   return {
-    prepared: prepared.data,
+    prepared,
     configured: true,
     sent,
     failed,

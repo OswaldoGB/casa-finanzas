@@ -15,8 +15,13 @@ export const goalSchema = z
       .optional()
       .transform((v) => v || null),
     cycle_start: optionalDate,
+    monthly_cycle_mode: z.enum(["carry", "release", ""]).optional().transform((mode) => mode || null),
   })
-  .transform((v) => (v.type === "provision" ? v : { ...v, cadence: null }))
+  .transform((v) => ({
+    ...v,
+    cadence: v.type === "provision" ? v.cadence : null,
+    monthly_cycle_mode: v.type === "provision" && v.cadence === "mensual" ? v.monthly_cycle_mode : null,
+  }))
   .refine((v) => !v.cadence || v.target_date, {
     message: "Elige para cuándo lo necesitas",
     path: ["target_date"],
@@ -49,6 +54,7 @@ export const savingsSnapshotSchema = z.array(
     balance: z.number(),
     spent: z.number().optional().default(0),
     cadence: z.enum(["quincenal", "mensual"]).nullable().optional().default(null),
+    monthly_cycle_mode: z.enum(["carry", "release"]).nullable().optional().default(null),
     cycle_start: z.string().nullable().optional().default(null),
     last_purchase_date: z.string().nullable().optional().default(null),
     last_contribution_date: z.string().nullable().optional().default(null),

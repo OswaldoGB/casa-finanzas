@@ -72,5 +72,9 @@ export default {
       title: "Registrar compras con ítems",
       text: "En un gasto puedes indicar el lugar, adjuntar un comprobante y agregar ítems con cantidad y precio. Toca **Usar total de ítems** si quieres llenar el monto con la suma. En móvil, el botón central vuelve a abrir **Nuevo movimiento** al tocarlo de nuevo.",
     },
+    {
+      title: "Dejar una compra de tarjeta staged",
+      text: "Activa **Dejar compra staged** al registrar un gasto con tarjeta. También puedes activarlo desde el detalle de un gasto ya registrado. La compra cuenta en gastos y deuda desde su fecha. En **Billetera → Tarjeta → Abonos** puedes registrar o programar los pagos.",
+    },
   ],
 } satisfies Manual;

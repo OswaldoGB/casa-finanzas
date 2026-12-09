@@ -6,6 +6,7 @@ const claim = {
   lease_token: "lease",
   notification_id: "notice",
   reminder_id: "reminder",
+  finance_card_id: null,
   message: "Aviso",
   subscription_id: "sub",
   endpoint: "https://fcm.googleapis.com/x",

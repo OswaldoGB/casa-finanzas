@@ -16,6 +16,8 @@ import {
 import Link from "next/link";
 import { LoadedLoanItems } from "./loaded-loan-items";
 import { LoanRepaymentHistory } from "./loan-repayment-history";
+import { PersonStatementDialog } from "./person-statement-dialog";
+import { LoanPurchaseReferences } from "./loan-purchase-references";
 import { LoanDisclosure } from "./loan-disclosure";
 import { useSearchParams } from "next/navigation";
 import { formatUSD } from "@/lib/format";
@@ -128,6 +130,27 @@ function LoanCard({
       {loan.notes && (
         <p className="mt-3 text-sm whitespace-pre-wrap">{loan.notes}</p>
       )}
+      {!owed && data.canViewTransactions && (
+        <LoanDisclosure
+          className="mt-4 rounded-xl border p-3"
+          summary={
+            <summary className="cursor-pointer text-sm font-medium">
+              {data.canOperate
+                ? "Vincular compra y revisar corte"
+                : "Compras y vencimientos vinculados"}
+            </summary>
+          }
+        >
+          <LoanPurchaseReferences
+            loanId={loan.id}
+            principal={loan.amount}
+            pending={loan.pending}
+            alreadyRecorded={loan.already_recorded}
+            today={data.today}
+            canEdit={data.canOperate}
+          />
+        </LoanDisclosure>
+      )}
       {linked && (
         <LoanDisclosure
           className="mt-4 rounded-xl border p-3"
@@ -221,6 +244,16 @@ function LoanCard({
               }
             >
               <div className="mt-3">
+                {!owed && data.canViewTransactions && (
+                  <LoadedLoanItems key={`${itemsKey}-references`} loanId={loan.id} references>
+                    {(items) => items.some((item) => item.pendingCents > 0) && (
+                      <div className="mb-4 rounded-xl border p-3">
+                        <h4 className="mb-2 text-sm font-medium">Abonar a ítems de compras vinculadas</h4>
+                        <RepayLoanForm loan={loan} items={items} today={data.today} accounts={data.depositAccounts} references />
+                      </div>
+                    )}
+                  </LoadedLoanItems>
+                )}
                 {owed ? (
                   <PayDebtForm
                     debt={loan}
@@ -252,7 +285,12 @@ function LoanCard({
           {data.canEdit && !owed && <WriteOffLoanForm loan={loan} />}
         </>
       )}
-      <LoanRepaymentHistory id={loan.id} name={person?.name ?? loan.debtor} timezone={data.timezone} borrowed={owed} />
+      <LoanRepaymentHistory
+        id={loan.id}
+        name={person?.name ?? loan.debtor}
+        timezone={data.timezone}
+        borrowed={owed}
+      />
       {data.canOperate && <DeleteLoanForm loan={loan} />}
     </article>
   );
@@ -328,7 +366,10 @@ function LoansByPerson({
   const { sort } = readLoanFilters({ sort: params.get("sort") ?? undefined });
   return (
     <section aria-label="Préstamos por persona" className="space-y-4">
-      <label className="flex items-center gap-2 text-sm" htmlFor="person-loan-sort">
+      <label
+        className="flex items-center gap-2 text-sm"
+        htmlFor="person-loan-sort"
+      >
         Ordenar por
         <select
           id="person-loan-sort"
@@ -336,7 +377,11 @@ function LoansByPerson({
           onChange={(event) => {
             const next = new URLSearchParams(window.location.search);
             next.set("sort", event.target.value);
-            window.history.replaceState(null, "", `${window.location.pathname}?${next}`);
+            window.history.replaceState(
+              null,
+              "",
+              `${window.location.pathname}?${next}`,
+            );
           }}
           className="border-input bg-background h-10 rounded-lg border px-3 text-sm"
         >
@@ -412,6 +457,9 @@ function LoansByPerson({
                 >
                   <LoanPersonForm person={person} />
                 </LoanDisclosure>
+              )}
+              {data.canViewTransactions && loans.length > 0 && (
+                <PersonStatementDialog person={person.id} today={data.today} />
               )}
               {loans.length ? (
                 <PersonLoanList loans={loans} data={data} sort={sort} />

@@ -589,6 +589,7 @@ export function CreditCardDetail(props: Props) {
           tracked={props.tracked}
           trackable={props.trackable}
           paymentAccounts={props.paymentAccounts}
+          payments={payments}
           today={today}
           editable={editable}
           canTransact={canTransact}

@@ -8,14 +8,16 @@ import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 import { FormSelect } from "@/components/ui/form-select";
-import type { Database } from "@/lib/supabase/database.types";
+import { formatUSD } from "@/lib/format";
+import { nextRecurringDate } from "@/features/finance/recurrence";
+import { OccurrenceEditor, type RuleWithOverride } from "./occurrence-editor";
 import {
   deactivateRecurringRule,
   deleteRecurringRule,
   saveRecurringRule,
 } from "../actions";
 
-type Rule = Database["public"]["Tables"]["recurring_rules"]["Row"];
+type Rule = RuleWithOverride;
 type Option = {
   id: string;
   name: string;
@@ -51,12 +53,13 @@ function RuleForm({
     current?.destination_account_id ?? "",
   );
   const [categoryId, setCategoryId] = useState(current?.category_id ?? "");
+  const [name, setName] = useState(current?.name ?? "");
+  const [frequency, setFrequency] = useState(current?.frequency ?? "monthly");
   const prefix = current?.id ?? "new";
   const fields = [
     {
       name: "name",
       label: "Nombre",
-      value: current?.name ?? "",
       required: true,
     },
     {
@@ -79,6 +82,23 @@ function RuleForm({
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-2">
       {current && <input type="hidden" name="id" value={current.id} />}
+      {!current && (
+        <div className="grid gap-1.5 sm:col-span-2">
+          <Label htmlFor="recurring-template">Plantilla de ingreso (opcional)</Label>
+          <select id="recurring-template" className={selectClass} defaultValue=""
+            onChange={(event) => {
+              if (!event.target.value) return;
+              setType("income");
+              setCategoryId("");
+              setName(event.target.value);
+              setFrequency("early_payday");
+            }}>
+            <option value="">Configurar por mi cuenta</option>
+            <option value="Quincena">Quincena</option>
+            <option value="Honorarios freelance">Honorarios freelance</option>
+          </select>
+        </div>
+      )}
       {fields.map((field) => {
         const FieldInput = field.name === "amount" ? MoneyInput : Input;
         return (
@@ -90,7 +110,7 @@ function RuleForm({
               type={field.type ?? "text"}
               step={field.step}
               min={field.min}
-              defaultValue={field.value}
+              {...(field.name === "name" ? { value: name, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setName(event.target.value) } : { defaultValue: field.value })}
               required={field.required}
             />
           </div>
@@ -205,7 +225,8 @@ function RuleForm({
           id={`${prefix}-frequency`}
           name="frequency"
           className={selectClass}
-          defaultValue={current?.frequency ?? "monthly"}
+          value={frequency}
+          onChange={(event) => setFrequency(event.target.value as typeof frequency)}
         >
           <option value="weekly">Semanal</option>
           <option value="biweekly">Cada 14 días</option>
@@ -285,7 +306,7 @@ function ExistingRule({
     undefined,
   );
   return (
-    <details className="rounded-xl border p-4">
+    <details id={`recurring-${rule.id}`} className="rounded-xl border p-4">
       <summary className="cursor-pointer font-medium">
         {rule.name} · {rule.next_run_date} ·{" "}
         {rule.is_active ? "Activo" : "Inactivo"}
@@ -297,6 +318,7 @@ function ExistingRule({
           categories={categories}
           methods={methods}
         />
+        {rule.is_active && <OccurrenceEditor key={rule.next_run_date} rule={rule} />}
         <div className="flex flex-wrap gap-2">
           {rule.is_active && (
             <form action={deactivateRecurringRule}>
@@ -340,7 +362,25 @@ export function RecurringSettings({
   accounts,
   categories,
   methods,
-}: Props) {
+  today,
+}: Props & { today: string }) {
+  const through = new Date(`${today}T00:00:00Z`);
+  through.setUTCDate(through.getUTCDate() + 29);
+  const last = through.toISOString().slice(0, 10);
+  const upcoming = rules.flatMap((rule) => {
+    if (!rule.is_active) return [];
+    const entries: { slot: string; date: string; amount: number }[] = [];
+    let slot = rule.next_run_date;
+    for (let i = 0; i < 150 && (!rule.end_date || slot <= rule.end_date); i++) {
+      const exception = slot === rule.next_run_date ? rule.override : undefined;
+      const date = exception?.effective_on ?? slot;
+      if (date >= today && date <= last && (!exception || exception.operation === "reschedule"))
+        entries.push({ slot, date, amount: exception?.amount ?? rule.amount });
+      if (slot > last) break;
+      slot = nextRecurringDate(slot, rule.start_date, rule.frequency, rule.interval_count);
+    }
+    return entries.map((entry) => ({ ...entry, rule }));
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.rule.name.localeCompare(b.rule.name));
   return (
     <section
       className="bg-card space-y-5 rounded-2xl border p-5 sm:p-6"
@@ -348,13 +388,38 @@ export function RecurringSettings({
     >
       <div>
         <h2 id="recurring-title" className="text-lg font-semibold">
-          Movimientos recurrentes
+          Programados
         </h2>
         <p className="text-muted-foreground text-sm">
           Los automáticos se registran al vencer; los demás quedan pendientes de
           confirmar.
         </p>
       </div>
+      <details open className="rounded-xl border p-4">
+        <summary className="cursor-pointer font-medium">Calendario · próximos 30 días ({upcoming.length})</summary>
+        {upcoming.length === 0 ? (
+          <p className="text-muted-foreground mt-3 text-sm">No hay movimientos previstos en este período.</p>
+        ) : (
+          <ul className="mt-3 max-h-72 divide-y overflow-y-auto">
+            {upcoming.map(({ rule, slot, date, amount }) => (
+              <li key={`${rule.id}:${slot}`} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <div className="min-w-0">
+                  <a href={`#recurring-${rule.id}`} className="font-medium break-words hover:underline"
+                    onClick={() => {
+                      const details = document.getElementById(`recurring-${rule.id}`);
+                      if (details instanceof HTMLDetailsElement) details.open = true;
+                    }}>{rule.name}</a>
+                  <p className="text-muted-foreground text-xs">
+                    {date} · {rule.type === "income" ? "Ingreso" : rule.type === "expense" ? "Gasto" : rule.type === "transfer" ? "Transferencia" : "Movimiento"}
+                    {date !== slot ? " · Reprogramado" : ""}
+                  </p>
+                </div>
+                <strong className="shrink-0 tabular-nums">{formatUSD(amount)}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </details>
       <details className="rounded-xl border p-4">
         <summary className="cursor-pointer font-medium">
           Crear recurrente

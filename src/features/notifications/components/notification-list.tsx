@@ -47,7 +47,7 @@ export function NotificationList({
           <BellRing className="text-primary mx-auto size-8" />
           <p className="mt-3 font-medium">Tu bandeja está al día</p>
           <p className="text-muted-foreground mt-1 text-sm">
-            Aquí aparecerán tus próximos recordatorios.
+            Aquí aparecerán tus avisos.
           </p>
         </div>
       ) : (
@@ -63,12 +63,17 @@ export function NotificationList({
                 {!n.read_at ? " · Sin leer" : " · Leído"}
               </p>
               <Link
-                href={`/reminders/${n.reminder_id}`}
+                href={n.finance_card_id ? `/accounts/${n.finance_card_id}` : `/reminders/${n.reminder_id}`}
                 className="mt-2 block font-semibold break-words hover:underline"
               >
-                {r?.title ?? "Recordatorio por revisar"}
+                {n.finance_card_id ? "Revisar corte de tarjeta" : r?.title ?? "Recordatorio por revisar"}
               </Link>
               <p className="text-muted-foreground mt-1 text-sm">{n.message}</p>
+              {n.finance_closes_on && (
+                <p className="text-muted-foreground mt-1 text-xs">
+                  Fecha de corte {n.finance_closes_on}
+                </p>
+              )}
               {!n.read_at && (
                 <div className="mt-3">
                   <ReminderActionForm

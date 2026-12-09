@@ -1,7 +1,7 @@
 import "server-only";
 import { requireModule } from "@/features/permissions/queries";
 import { canAccess } from "@/features/permissions/modules";
-import { cardStatementCycle } from "@/features/finance/card-cycle";
+import { cardStatementCycle, purchaseStatementDates } from "@/features/finance/card-cycle";
 import { todayInTimeZone } from "@/features/recurring/processing";
 import type { Database } from "@/lib/supabase/database.types";
 import { accountIdSchema } from "./schemas";
@@ -21,6 +21,11 @@ export type TrackedPurchase = {
   date: string;
   amount: number;
   paid: number;
+  staged: boolean;
+  assignedClose: string | null;
+  due: { date: string; bank: boolean; close: string; settled: boolean };
+  applied: { paymentId: string; amount: number }[];
+  plans: { id: string; account_id: string; planned_on: string; amount: number }[];
 };
 export type PurchaseOption = { id: string; description: string; date: string; amount: number };
 export type CardPaymentSummary = {
@@ -353,7 +358,7 @@ export async function getAccount(id: string) {
       }));
       // Abonos a compras: lo que falta se calcula aquí con los pagos vinculados.
       const [tracks, recent] = await Promise.all([
-        supabase.from("card_purchase_tracks").select("id,transaction_id").eq("card_id", id),
+        supabase.from("card_purchase_tracks").select("id,transaction_id,staged,assigned_closes_on").eq("card_id", id),
         supabase
           .from("transactions")
           .select("id,description,amount,date")
@@ -364,11 +369,11 @@ export async function getAccount(id: string) {
           .limit(60),
       ]);
       if (tracks.error || recent.error) throw new Error("No se pudieron cargar los abonos a compras.");
-      const [links, purchases] = await Promise.all([
+      const [links, purchases, planned] = await Promise.all([
         tracks.data.length
           ? supabase
               .from("card_purchase_track_payments")
-              .select("track_id,amount")
+              .select("track_id,amount,card_payment_id")
               .in("track_id", tracks.data.map((t) => t.id))
           : Promise.resolve({ data: [], error: null }),
         tracks.data.length
@@ -377,8 +382,14 @@ export async function getAccount(id: string) {
               .select("id,description,amount,date")
               .in("id", tracks.data.map((t) => t.transaction_id))
           : Promise.resolve({ data: [], error: null }),
+        tracks.data.some((track) => track.staged)
+          ? supabase.from("staged_purchase_plans")
+              .select("id,track_id,account_id,planned_on,amount")
+              .in("track_id", tracks.data.filter((track) => track.staged).map((track) => track.id))
+              .order("planned_on")
+          : Promise.resolve({ data: [], error: null }),
       ]);
-      if (links.error || purchases.error) throw new Error("No se pudieron cargar los abonos a compras.");
+      if (links.error || purchases.error || planned.error) throw new Error("No se pudieron cargar los abonos a compras.");
       tracked = tracks.data.flatMap((t) => {
         const tx = purchases.data?.find((x) => x.id === t.transaction_id);
         if (!tx) return [];
@@ -386,7 +397,15 @@ export async function getAccount(id: string) {
           (links.data ?? [])
             .filter((l) => l.track_id === t.id)
             .reduce((sum, l) => sum + Math.round(Number(l.amount) * 100), 0) / 100;
-        return [{ id: t.id, transactionId: tx.id, description: tx.description, date: tx.date, amount: Number(tx.amount), paid }];
+        const dates = purchaseStatementDates(tx.date, account.statement_closing_day!, account.payment_due_day!, t.assigned_closes_on);
+        const exact = statements.find((item) => item.closesOn === dates.close);
+        const applied = (links.data ?? []).filter((item) => item.track_id === t.id)
+          .map((item) => ({ paymentId: item.card_payment_id, amount: Number(item.amount) }));
+        return [{ id: t.id, transactionId: tx.id, description: tx.description, date: tx.date,
+          amount: Number(tx.amount), paid, staged: t.staged, applied, assignedClose: t.assigned_closes_on,
+          due: { date: exact?.dueOn ?? dates.due, bank: Boolean(exact), close: dates.close, settled: exact?.status === "settled" },
+          plans: (planned.data ?? []).filter((plan) => plan.track_id === t.id && !applied.some((payment) => payment.paymentId === plan.id)),
+        }];
       });
       tracked.sort((a, b) => b.date.localeCompare(a.date));
       const followed = new Set(tracks.data.map((t) => t.transaction_id));
