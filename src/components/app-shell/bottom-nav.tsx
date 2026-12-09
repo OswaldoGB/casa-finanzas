@@ -118,7 +118,7 @@ export function BottomNav({
           ? Plus
           : Search;
   const actionClass =
-    "bg-primary text-primary-foreground shadow-primary/25 hover:shadow-primary/35 focus-visible:ring-ring -mt-5 grid size-14 place-items-center rounded-full shadow-lg transition duration-200 ease-out outline-none hover:-translate-y-0.5 hover:scale-105 focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-95";
+    "bg-primary text-primary-foreground shadow-primary/25 hover:shadow-primary/35 focus-visible:ring-ring -mt-5 grid size-14 place-items-center rounded-full shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-offset-2 motion-safe:transition-[scale,box-shadow] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-95";
   return (
     <nav
       aria-label="Navegación principal"

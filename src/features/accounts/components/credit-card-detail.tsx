@@ -552,6 +552,7 @@ export function CreditCardDetail(props: Props) {
           </button>
         ))}
       </nav>
+      <div key={section} className="tab-arrival space-y-4">
       {section === "summary" && (
         <section className="grid gap-4 sm:grid-cols-2">
           <div className="bg-card rounded-2xl border p-5">
@@ -770,6 +771,7 @@ export function CreditCardDetail(props: Props) {
         </section>
       )}
       {section === "movements" && props.movements}
+      </div>
       <Dialog
         open={Boolean(modal)}
         onOpenChange={(open) => {

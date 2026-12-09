@@ -29,6 +29,8 @@ html {
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --motion-overlay-in: 220ms;
+  --motion-overlay-out: 145ms;
 }
 
 ::view-transition {
@@ -37,10 +39,10 @@ html {
 
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(.page-exit) {
-    animation: page-out 140ms var(--ease-in) both;
+    animation: page-out 115ms var(--ease-in) both;
   }
   ::view-transition-new(.page-enter) {
-    animation: page-in 300ms var(--ease-out) 60ms both;
+    animation: page-in 220ms var(--ease-out) 20ms both;
   }
 
   @supports not (view-transition-class: page-enter) {
@@ -50,16 +52,47 @@ html {
   }
 
   /* Entrada escalonada de tarjetas/filas: añade .stagger al contenedor. */
-  .stagger > * {
-    animation: cozy-page-enter 420ms var(--ease-out) both;
+  .stagger > :nth-child(-n + 4) {
+    animation: cozy-page-enter 245ms var(--ease-out) both;
   }
-  .stagger > :nth-child(2) { animation-delay: 40ms; }
-  .stagger > :nth-child(3) { animation-delay: 80ms; }
-  .stagger > :nth-child(4) { animation-delay: 120ms; }
-  .stagger > :nth-child(5) { animation-delay: 160ms; }
-  .stagger > :nth-child(6) { animation-delay: 200ms; }
-  .stagger > :nth-child(7) { animation-delay: 240ms; }
-  .stagger > :nth-child(n + 8) { animation-delay: 280ms; }
+  .stagger > :nth-child(2) { animation-delay: 18ms; }
+  .stagger > :nth-child(3) { animation-delay: 36ms; }
+  .stagger > :nth-child(4) { animation-delay: 54ms; }
+  .tab-arrival { animation: cozy-fade-in 170ms var(--ease-out) both; }
+
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-state="open"] {
+    animation: cozy-dialog-in var(--motion-overlay-in) var(--ease-out) both;
+  }
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-state="closed"] {
+    animation: cozy-dialog-out var(--motion-overlay-out) var(--ease-in) both;
+  }
+  :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"])[data-state="open"] {
+    animation: cozy-fade-in 190ms var(--ease-out) both;
+  }
+  :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"])[data-state="closed"] {
+    animation: cozy-fade-out var(--motion-overlay-out) var(--ease-in) both;
+  }
+
+  [data-slot="sheet-content"][data-side="left"] { --sheet-from-x: -24px; }
+  [data-slot="sheet-content"][data-side="right"] { --sheet-from-x: 24px; }
+  [data-slot="sheet-content"][data-side="bottom"] { --sheet-from-y: 22px; }
+  [data-slot="sheet-content"][data-side="top"] { --sheet-from-y: -22px; }
+  [data-slot="sheet-content"][data-state="open"] { animation: cozy-sheet-in 245ms var(--ease-out) both; }
+  [data-slot="sheet-content"][data-state="closed"] { animation: cozy-sheet-out 155ms var(--ease-in) both; }
+  [data-slot="popover-content"][data-state="open"] { animation: cozy-fade-in 145ms var(--ease-out) both; }
+  [data-slot="popover-content"][data-state="closed"] { animation: cozy-fade-out 105ms var(--ease-in) both; }
+
+  @supports selector(details::details-content) and (interpolate-size: allow-keywords) {
+    #main-content details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      opacity: 0;
+      overflow: clip;
+      transition: block-size 210ms var(--ease-out), opacity 170ms var(--ease-out),
+        content-visibility 210ms allow-discrete;
+    }
+    #main-content details[open]::details-content { block-size: auto; opacity: 1; }
+  }
 
   /* Barras que se llenan al aparecer: .grow-x en el elemento con width inline. */
   .grow-x {
@@ -99,6 +132,19 @@ html {
     transform: scale(0.98);
   }
 }
+
+/* Keep the dropdown geometry stable while the mobile keyboard resizes the viewport. */
+[data-slot="select-content"][data-state] { animation: none; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-slot="select-content"][data-state="open"] { animation: cozy-fade-in 125ms var(--ease-out) both; }
+}
+
+@keyframes cozy-fade-in { from { opacity: 0; } }
+@keyframes cozy-fade-out { to { opacity: 0; } }
+@keyframes cozy-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
+@keyframes cozy-dialog-out { to { opacity: 0; transform: translateY(4px) scale(0.99); } }
+@keyframes cozy-sheet-in { from { opacity: 0; transform: translate(var(--sheet-from-x, 0px), var(--sheet-from-y, 0px)); } }
+@keyframes cozy-sheet-out { to { opacity: 0; transform: translate(var(--sheet-from-x, 0px), var(--sheet-from-y, 0px)); } }
 
 @keyframes page-out {
   to {
@@ -141,6 +187,12 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :is([data-slot="dialog-content"], [data-slot="dialog-overlay"],
+      [data-slot="alert-dialog-content"], [data-slot="alert-dialog-overlay"],
+      [data-slot="sheet-content"], [data-slot="sheet-overlay"], [data-slot="popover-content"])[data-state] {
+    animation: none;
+    transition: none;
+  }
   html {
     scroll-behavior: auto;
   }

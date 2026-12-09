@@ -93,6 +93,7 @@ export function ProjectionView({ input }: { input: ProjectionInput }) {
           </label>
         )}
       </header>
+      <div key={view} className="tab-arrival space-y-4">
       {calendar && (
         <CashCalendar calendar={calendar} reserved={input.reserved} />
       )}
@@ -244,6 +245,7 @@ export function ProjectionView({ input }: { input: ProjectionInput }) {
           </section>
         </>
       )}
+      </div>
       <section className="bg-card rounded-2xl border p-5">
         <h2 id="projection-scenario" tabIndex={-1} className="font-semibold">
           ¿Y si…?

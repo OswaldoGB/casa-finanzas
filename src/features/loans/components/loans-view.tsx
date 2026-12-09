@@ -567,12 +567,13 @@ export function LoansView({
           )}
         </NewLoanDialog>
       </div>
+      <div key={byPerson ? "people" : owed ? "owed" : "lent"} className="tab-arrival space-y-4">
       {byPerson ? (
         <LoansByPerson data={data} />
       ) : (
         <>
           <ExportButtons target="loans" />
-          <div className="stagger grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-3">
             {[
               {
                 name: owed ? "Me prestaron" : "Prestado",
@@ -689,6 +690,7 @@ export function LoansView({
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }
