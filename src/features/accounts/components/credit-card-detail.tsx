@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { ActionForm } from "@/features/projects/components/action-form";
+import { correctInstallmentFirstCut } from "../card-actions";
 import { useState, type ReactNode } from "react";
 import {
   CheckCircle2,
@@ -193,9 +195,8 @@ export function CreditCardDetail(props: Props) {
               </div>
               {progress.rows.some((row) => row.needsReview) && (
                 <p className="bg-warning/10 text-warning rounded-xl p-3 text-xs">
-                  Una cuota está vinculada a otro corte. En Historial, registra
-                  el estado de su corte correcto y corrige el pago que la cubrió
-                  para recalcular la cobertura.
+                  Revisa el estado de cuenta. Si el banco incluyó la primera cuota
+                  en otro mes, usa Corregir primer corte.
                 </p>
               )}
               {plan.paid_installments > 0 && (
@@ -245,11 +246,23 @@ export function CreditCardDetail(props: Props) {
                   ))}
                 </ul>
                 <p className="text-muted-foreground mt-2 text-xs">
-                  Las cuotas de un corte saldado están cubiertas por el pago de
-                  contado del banco. Las futuras conservan su calendario y no
-                  generan otro gasto.
+                  Cada cuota muestra lo cubierto por los pagos de su corte.
                 </p>
               </details>
+              {editable && (
+                <details>
+                  <summary className="text-primary cursor-pointer text-sm">Corregir primer corte</summary>
+                  <ActionForm action={correctInstallmentFirstCut} label="Guardar corte" className="mt-3 grid gap-2"
+                    confirm="Se recalcularán las cuotas y sus abonos asignados. La compra y los pagos registrados se conservan.">
+                    <input type="hidden" name="plan" value={plan.id} />
+                    <input type="hidden" name="card" value={account.id} />
+                    <label className="grid gap-1 text-sm">
+                      Primer corte que incluyó la cuota según el banco
+                      <input type="date" name="close" defaultValue={plan.first_close} min={plan.purchase_date} required className="bg-background rounded-lg border px-3 py-2" />
+                    </label>
+                  </ActionForm>
+                </details>
+              )}
               {editable &&
                 progress.paidCount === plan.paid_installments &&
                 !lines.some((line) => line.planId === plan.id) && (
@@ -404,7 +417,7 @@ export function CreditCardDetail(props: Props) {
             </p>
             <p className="text-muted-foreground mt-2 text-sm">
               {settled
-                ? "Ya cubriste el pago de contado de este corte y sus cuotas vinculadas."
+                ? "Ya cubriste el pago de contado de este corte."
                 : `${cut.confirmed ? "Fecha límite" : "Fecha estimada"}: ${date(cut.dueOn)}`}
             </p>
           </div>
@@ -436,7 +449,7 @@ export function CreditCardDetail(props: Props) {
               </>
             )}
             <p className="text-muted-foreground mt-3 text-xs">
-              Las cuotas de este corte ya están incluidas. Las futuras siguen
+              Las cuotas asignadas a este corte aparecen en su detalle. Las futuras siguen
               dentro de la deuda total.
             </p>
           </div>

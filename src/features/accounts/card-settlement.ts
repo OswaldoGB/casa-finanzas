@@ -40,13 +40,11 @@ export function statementSettlementStatus({
 export function installmentSettlementStatus({
   amount,
   paid,
-  statementSettled = false,
 }: {
   amount: number;
   paid: number;
-  statementSettled?: boolean;
 }): Exclude<InstallmentStatus, "future"> {
-  return statementSettled || cents(paid) >= cents(amount)
+  return cents(paid) >= cents(amount)
     ? "settled"
     : "included";
 }

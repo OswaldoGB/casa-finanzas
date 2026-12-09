@@ -280,16 +280,14 @@ export async function getAccount(id: string) {
             dueOn: item.due_on,
             amount,
             paid: linePaid,
-            needsReview: line.close_date !== item.closes_on,
+            needsReview: line.close_date !== item.closes_on ||
+              (paid >= bankDue && installmentSettlementStatus({ amount, paid: linePaid }) !== "settled"),
             status:
               line.close_date !== item.closes_on
                 ? "included"
                 : installmentSettlementStatus({
                     amount,
                     paid: linePaid,
-                    statementSettled:
-                      statementSettlementStatus({ bankDue, paid }) ===
-                      "settled",
                   }),
           };
         }),

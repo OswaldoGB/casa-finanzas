@@ -100,6 +100,7 @@ export default {
         "Una compra de $150 con dos abonos de $75 sigue siendo un solo gasto. Al confirmar cada pago se reduce el pendiente de la compra.",
         "Usa **Aplicar un pago ya registrado** si el dinero ya salió. Para un pago programado que sí realizaste, usa **Confirmar pago real** con la fecha correcta.",
         "Usa **Ajustar corte de la compra** si el cargo entró en otro estado de cuenta. Si el corte se salda, los importes explícitamente asignados se conservan y la compra deja de generar avisos de ese corte.",
+        "Para una compra en cuotas que el banco procesó después del cierre, entra a **Cuotas → Corregir primer corte**. Elige el corte que realmente incluyó la primera cuota pendiente. La compra y los pagos registrados se conservan.",
         "En la **campana → Ver toda la bandeja** puedes elegir avisos al corte y 7 días, 2 días o el mismo día del vencimiento. Activa tu dispositivo ahí para recibirlos en el teléfono.",
       ],
     },

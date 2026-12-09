@@ -11,6 +11,18 @@ import {
 } from "./card-schemas";
 import { accountIdSchema } from "./schemas";
 
+export async function correctInstallmentFirstCut(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await requireModule("accounts", "edit");
+  const input = z.object({ plan: accountIdSchema, card: accountIdSchema, close: z.string().date() })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return { error: "Revisa la fecha de corte." };
+  const { plan, card, close } = input.data;
+  const { error } = await supabase.rpc("correct_installment_first_cut", { p_plan_id: plan, p_close: close });
+  if (error) return { error: error.message };
+  refresh(card);
+  return { ok: "Calendario y abonos de la tarjeta actualizados." };
+}
+
 function refresh(card: string) {
   for (const path of [
     "/accounts",

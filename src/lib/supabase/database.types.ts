@@ -147,6 +147,7 @@ type RecurringOverride = {
 };
 
 type Overrides = {
+  correct_installment_first_cut: { Args: { p_plan_id: string; p_close: string }; Returns: undefined };
   loan_reference_items: { Args: { p_loan_id: string }; Returns: import("@/features/loans/queries").LoanItem[] };
   repay_loan_reference_items: { Args: { p_loan_id: string; p_account_id: string; p_date: string; p_items: { loan_item_id: string; amount_cents: number }[] }; Returns: string };
   create_project_savings_goal: {

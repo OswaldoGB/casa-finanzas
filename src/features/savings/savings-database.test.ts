@@ -783,6 +783,31 @@ it("mantiene el gasto staged original y concilia el abono programado y un pago a
   }
 });
 
+it("mueve la primera cuota y conserva el gasto y el pago de contado del corte anterior", async () => {
+  await db.exec("begin");
+  try {
+    const [card, cash] = (await db.query<{ id: string }>(
+      `insert into accounts(household_id,created_by,name,type,opening_balance,credit_limit,statement_closing_day,payment_due_day)
+       values ($1,$2,'Visa TV','credit_card',0,1000,16,7),($1,$2,'Efectivo TV','cash',100,null,null,null) returning id`,
+      [home, user],
+    )).rows.map((row) => row.id);
+    const cat = (await db.query<{ id: string }>("select id from categories where household_id=$1 and type='expense' limit 1", [home])).rows[0].id;
+    const plan = "00000000-0000-4000-8000-000000000086";
+    const payment = "00000000-0000-4000-8000-000000000087";
+    await db.query("select create_card_installment_with_progress($1,$2,'TV',255,18,0,'original','2026-11-14','2026-11-16',false,$3)", [plan, card, cat]);
+    await db.query("select save_card_statement_with_installments(gen_random_uuid(),$1,'2026-11-16','2026-12-07',3.50,'')", [card]);
+    await db.query("select pay_credit_card_and_settle($1,$2,'2026-11-30',$3)", [payment,card,JSON.stringify([{account_id:cash,amount:3.5}])]);
+    expect((await db.query("select amount::text from card_installment_payment_allocations where card_payment_id=$1", [payment])).rows).toEqual([{ amount: "3.50" }]);
+    await db.query("select correct_installment_first_cut($1,'2026-12-16')", [plan]);
+    await db.query("select correct_installment_first_cut($1,'2026-12-16')", [plan]);
+    expect((await db.query("select amount::text from card_installment_payment_allocations where card_payment_id=$1", [payment])).rows).toEqual([]);
+    expect((await db.query("select amount::text from card_statement_allocations where card_payment_id=$1", [payment])).rows).toEqual([{ amount: "3.50" }]);
+    expect((await db.query("select amount::text,date::text from transactions where account_id=$1 and type='expense'", [card])).rows).toEqual([{ amount: "255.00", date: "2026-11-14" }]);
+    expect((await db.query("select installment,close_date::text,round(amount,2)::text as amount from card_installment_schedule($1,'2026-11-15','2026-12-16') where plan_id=$2", [card, plan])).rows)
+      .toEqual([{ installment: 1, close_date: "2026-12-16", amount: "14.16" }]);
+  } finally { await db.exec("rollback"); }
+});
+
 it("solo aparta de ingresos publicados y respeta el saldo libre y los reintentos", async () => {
   await db.exec("begin");
   try {

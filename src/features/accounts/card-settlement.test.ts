@@ -30,14 +30,13 @@ describe("card settlement status", () => {
     );
   });
 
-  it("covers an included installment when the official bank cut is settled without inventing paid money", () => {
+  it("keeps a $14.16 installment pending when only $3.50 was allocated", () => {
     expect(
       installmentSettlementStatus({
-        amount: 20,
-        paid: 10,
-        statementSettled: true,
+        amount: 14.16,
+        paid: 3.50,
       }),
-    ).toBe("settled");
+    ).toBe("included");
   });
 
   it("uses the bank cut instead of the app difference as an amount to pay", () => {
