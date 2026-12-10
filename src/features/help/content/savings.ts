@@ -89,7 +89,7 @@ export default {
     },
     {
       title: "Provisiones ligadas a ingresos",
-      text: "En una provisión asociada a una cuenta, abre **Provisionar al recibir un ingreso**. Elige un recurrente que entre en esa misma cuenta. Puedes apartar un monto fijo, un porcentaje o lo necesario para una fecha objetivo.",
+      text: "En una provisión asociada a una cuenta, abre **Programar aportes a la provisión**. Elige un ingreso recurrente que entre en esa misma cuenta o fija un calendario independiente. Puedes apartar un monto fijo, calcular un porcentaje del ingreso o repartir lo que falta hasta una fecha objetivo.",
       tips: [
         "Súper del mes: por ejemplo, apartar $100 por quincena para llegar a $200. Emergencias: acumular hasta un tope. Mantenimiento: ahorrar para una fecha o servicio.",
         "En una provisión mensual, elige conservar el sobrante para el mes siguiente, devolverlo al saldo libre o reiniciar manualmente. Al cerrar un mes se conservan los aportes y gastos del historial.",

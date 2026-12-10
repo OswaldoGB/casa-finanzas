@@ -92,6 +92,7 @@ function SelectTrigger({
   size?: "sm" | "default"
 }) {
   const interaction = React.useContext(SelectInteractionContext)
+  const startedOpen = React.useRef(false)
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
@@ -105,8 +106,10 @@ function SelectTrigger({
       onPointerDown={(event) => {
         onPointerDown?.(event)
         interaction?.rememberTrigger(event.currentTarget)
+        startedOpen.current = !event.defaultPrevented && event.button === 0 &&
+          event.currentTarget.dataset.state === "open"
         if (event.defaultPrevented) return
-        if (interaction && event.currentTarget.dataset.state === "open") {
+        if (interaction && startedOpen.current) {
           event.preventDefault()
         } else if (event.pointerType !== "mouse") {
           interaction?.prepareTouchOpen()
@@ -114,7 +117,10 @@ function SelectTrigger({
       }}
       onClick={(event) => {
         onClick?.(event)
-        if (!event.defaultPrevented && interaction && event.currentTarget.dataset.state === "open") {
+        // Radix opens on pointerdown with a mouse and on click with touch.
+        const close = startedOpen.current && event.detail > 0
+        startedOpen.current = false
+        if (!event.defaultPrevented && close && interaction && event.currentTarget.dataset.state === "open") {
           event.preventDefault()
           interaction.close()
         }

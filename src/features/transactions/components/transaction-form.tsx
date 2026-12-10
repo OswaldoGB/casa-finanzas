@@ -187,7 +187,6 @@ export function TransactionForm({
           min="0.01"
           step="0.01"
           required
-          autoFocus={quick}
           defaultValue={transaction?.amount ?? ""}
           className={`${field} text-xl font-semibold tabular-nums`}
         />
