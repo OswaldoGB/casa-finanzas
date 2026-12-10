@@ -46,7 +46,9 @@ function Item({ item, active }: { item: NavItem; active: boolean }) {
 export function AppSidebar({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const isActive = (href: string) =>
-    pathname === href || pathname.startsWith(`${href}/`);
+    pathname === href ||
+    pathname.startsWith(`${href}/`) ||
+    (href === "/projects" && pathname.startsWith("/trips/"));
   const initials = user.fullName
     .split(/\s+/)
     .map((w) => w[0])

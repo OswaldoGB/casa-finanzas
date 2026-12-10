@@ -10,7 +10,6 @@ import {
   LayoutDashboard,
   ListChecks,
   Package,
-  Plane,
   PiggyBank,
   Settings,
   ShoppingBag,
@@ -116,10 +115,9 @@ export const NAV: { label: string; items: NavItem[] }[] = [
       {
         module: "projects",
         href: "/projects",
-        label: "Proyectos",
+        label: "Proyectos y viajes",
         icon: FolderKanban,
       },
-      { module: "projects", href: "/trips", label: "Viajes", icon: Plane },
     ],
   },
 ];

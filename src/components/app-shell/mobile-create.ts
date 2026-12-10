@@ -84,6 +84,13 @@ export function getMobileCreateAction(
   pathname: string,
   tab?: string | null,
 ): MobileCreateAction | undefined {
+  if (pathname === "/projects" && tab === "viajes")
+    return {
+      href: "/projects?tab=viajes&new=1",
+      label: "Nuevo viaje",
+      module: "projects",
+      target: "new-trip",
+    };
   if (pathname === "/loans" && tab === "debo")
     return {
       href: "/loans?tab=debo#new-loan",

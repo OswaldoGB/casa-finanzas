@@ -30,7 +30,7 @@ export default async function TripPage({
       : null;
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <Link href="/trips" className="text-muted-foreground text-sm">
+      <Link href="/projects?tab=viajes" className="text-muted-foreground text-sm">
         ← Viajes
       </Link>
       <header className="bg-card from-primary/10 to-card min-w-0 rounded-2xl border bg-linear-to-br p-5 sm:p-7">

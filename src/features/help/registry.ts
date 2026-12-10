@@ -42,6 +42,8 @@ export function visibleManuals(
       )
       .map((item) => ({ key: item.href.slice(1), title: item.label, group: group.label })),
   );
+  if (canAccess(role, permissions, "projects", "view"))
+    entries.push({ key: "trips", title: "Planificar un viaje", group: "Hogar" });
   if (canAccess(role, permissions, "reminders", "view") || canAccess(role, permissions, "accounts", "view"))
     entries.push({ key: "notifications", title: "Notificaciones", group: "Configuración" });
   return entries;

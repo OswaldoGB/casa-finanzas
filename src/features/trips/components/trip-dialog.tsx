@@ -21,6 +21,7 @@ export function TripDialog({
       trigger={
         <button
           type="button"
+          id={listenToNew ? "new-trip" : undefined}
           className={
             trip
               ? "hover:bg-accent inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"

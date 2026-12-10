@@ -1,7 +1,7 @@
 import type { Manual } from "../types";
 
 export default {
-  title: "Proyectos",
+  title: "Proyectos y viajes",
   summary:
     "Planea los proyectos del hogar, como una remodelación, con un presupuesto, y mira cuánto cuestan de verdad según sus gastos.",
   sections: [
@@ -33,7 +33,8 @@ export default {
         "Cada tarjeta muestra lo gastado frente al presupuesto, con una barra de avance.",
         "Verás **Disponible** con lo que queda, o **Excedido** en rojo si te pasaste.",
         "Dentro del proyecto ves **Presupuesto**, **Gasto confirmado** y **Disponible**, más la lista de gastos.",
-        "Los viajes también aparecen aquí; al tocarlos se abren en Viajes.",
+        "Usa **Todos**, **Proyectos** o **Viajes** para cambiar el listado. Cada viaje abre su itinerario, compras y presupuesto.",
+        "Abre **Filtros** y selecciona **Archivados** para consultar los planes que archivaste.",
         "Usa **Descargar CSV** o **Descargar Excel** para exportar tus proyectos.",
       ],
     },

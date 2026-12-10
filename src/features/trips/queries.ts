@@ -7,21 +7,12 @@ import { todayInTimeZone } from "@/features/recurring/processing";
 import { tripSnapshotSchema, uuid, type TripSnapshot } from "./schemas";
 
 export async function getTrips() {
-  const access = await requireModule("projects");
-  const [projects, details] = await Promise.all([
-    getProjects(),
-    access.supabase
-      .from("trip_details")
-      .select("*")
-      .eq("household_id", access.profile.household_id),
-  ]);
-  if (details.error) throw new Error("No se pudieron cargar los viajes.");
-  const byId = new Map((details.data ?? []).map((d) => [d.project_id, d]));
+  const { projects, canEdit } = await getProjects();
   return {
-    trips: projects.projects
-      .filter((p) => byId.has(p.id))
-      .map((p) => ({ ...p, detail: byId.get(p.id)! })),
-    canEdit: projects.canEdit,
+    trips: projects.flatMap(({ trip, ...project }) =>
+      trip ? [{ ...project, detail: trip }] : [],
+    ),
+    canEdit,
   };
 }
 export async function getTrip(id: string): Promise<TripSnapshot | null> {

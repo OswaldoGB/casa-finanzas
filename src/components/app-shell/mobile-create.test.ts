@@ -23,6 +23,14 @@ it("lleva a crear una cuenta desde la pantalla de cuentas", () => {
   });
 });
 
+it("abre la creación de viajes desde su pestaña en el listado unificado", () => {
+  expect(getMobileCreateAction("/projects", "viajes")).toMatchObject({
+    href: "/projects?tab=viajes&new=1",
+    target: "new-trip",
+  });
+  expect(getMobileCreateAction("/projects", "proyectos")?.label).toBe("Nuevo proyecto");
+});
+
 it("abre el formulario de préstamo de la pantalla actual", () => {
   expect(getMobileCreateAction("/loans")).toMatchObject({
     href: "/loans#new-loan",

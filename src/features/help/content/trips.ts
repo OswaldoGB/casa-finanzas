@@ -8,7 +8,7 @@ export default {
     {
       title: "Crear un viaje",
       steps: [
-        "Toca **Nuevo viaje**.",
+        "Abre **Proyectos y viajes** y toca **Nuevo viaje**.",
         "Escribe el **Nombre del viaje** y el **Destino**.",
         "Elige las fechas de **Inicio** y **Final**.",
         "Anota el **Presupuesto máximo (USD)**, **Quiénes van**, el **Estado** y unas **Notas** si quieres.",
@@ -16,7 +16,7 @@ export default {
       ],
       tips: [
         "Para cambiar estos datos, toca **Editar viaje** dentro del viaje.",
-        "Usa **Tus viajes** y **Archivados** para cambiar de vista. Un viaje se archiva cambiando su **Estado** a **Archivado**.",
+        "En el listado, selecciona **Viajes** para ver solo viajes y usa **Filtros** para consultar los archivados. Un viaje se archiva cambiando su **Estado** a **Archivado**.",
       ],
     },
     {
