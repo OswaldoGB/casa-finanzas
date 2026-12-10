@@ -1,5 +1,5 @@
-import { ActionForm } from "@/features/projects/components/action-form";
-import { setPurchaseStaged } from "@/features/accounts/card-actions";
+import { PurchasePaymentDialog } from "@/features/accounts/components/purchase-payment-dialog";
+import { getPurchasePaymentOptions } from "@/features/accounts/queries";
 import { readPurchaseItems, purchaseTotalCents } from "../purchase-items";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -47,6 +47,18 @@ export async function TransactionDetail({
   const depositAccount = options.accounts.find(
     (account) => account.id === transaction.account_id,
   );
+  const eligibleCard =
+    depositAccount?.type === "credit_card" &&
+    !depositAccount.is_archived &&
+    transaction.type === "expense" &&
+    transaction.status === "posted" &&
+    result.canEdit &&
+    options.canStagePurchases
+      ? depositAccount
+      : null;
+  const paymentOptions = eligibleCard
+    ? await getPurchasePaymentOptions(eligibleCard.id, transaction.id, transaction.date)
+    : null;
   const destinationAccount = options.accounts.find(
     (account) => account.id === transaction.destination_account_id,
   );
@@ -122,6 +134,26 @@ export async function TransactionDetail({
           )}
         </div>
       </div>
+      {eligibleCard && (
+        paymentOptions ? (
+          <PurchasePaymentDialog
+            cardId={eligibleCard.id}
+            purchase={{
+              id: transaction.id,
+              date: transaction.date,
+              description: transaction.description,
+              amount: Number(transaction.amount),
+            }}
+            options={paymentOptions}
+            accounts={options.accounts.filter((account) =>
+              !account.is_archived && ["cash", "checking", "savings"].includes(account.type),
+            )}
+            today={options.today}
+          />
+        ) : (
+          <p className="text-muted-foreground text-sm">No se pudieron cargar los abonos de esta compra.</p>
+        )
+      )}
       {transaction.card_payment_id && (
         <Link
           href={`/accounts/${transaction.destination_account_id}?section=history`}
@@ -337,18 +369,6 @@ export async function TransactionDetail({
             </div>
           ))}
         </section>
-      )}
-      {depositAccount?.type === "credit_card" && transaction.type === "expense" &&
-        transaction.status === "posted" && result.canEdit && options.canStagePurchases && (
-          <section className="rounded-xl border p-4">
-            <ActionForm action={setPurchaseStaged} label="Dejar compra staged" className="space-y-2">
-              <input type="hidden" name="card_id" value={depositAccount.id} />
-              <input type="hidden" name="transaction_id" value={transaction.id} />
-              <input type="hidden" name="staged" value="1" />
-              <p className="text-muted-foreground text-sm">Podrás programar y confirmar abonos desde la pestaña Abonos de la tarjeta.</p>
-              <Link href={`/accounts/${depositAccount.id}?section=abonos`} className="text-primary text-sm underline">Ver tarjeta</Link>
-            </ActionForm>
-          </section>
       )}
       <AttachmentsPanel
         transactionId={id}

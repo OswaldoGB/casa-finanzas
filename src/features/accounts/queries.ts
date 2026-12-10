@@ -37,6 +37,49 @@ export type CardPaymentSummary = {
   allocations: { statementId: string; amount: number }[];
 };
 
+export async function getPurchasePaymentOptions(cardId: string, transactionId: string, date: string) {
+  const { supabase, profile } = await requireModule("accounts", "edit");
+  const [tracking, payments] = await Promise.all([
+    supabase.from("card_purchase_tracks")
+      .select("id,staged")
+      .eq("household_id", profile.household_id)
+      .eq("card_id", cardId)
+      .eq("transaction_id", transactionId)
+      .maybeSingle(),
+    supabase.from("card_payments")
+      .select("id,date,transactions(amount)")
+      .eq("household_id", profile.household_id)
+      .eq("card_id", cardId)
+      .gte("date", date)
+      .order("date", { ascending: false })
+      .limit(50),
+  ]);
+  if (tracking.error || payments.error) return null;
+  const track = tracking.data;
+  const [links, scheduled] = await Promise.all([
+    track && supabase.from("card_purchase_track_payments")
+      .select("card_payment_id,amount").eq("track_id", track.id),
+    track?.staged && supabase.from("staged_purchase_plans")
+      .select("id,planned_on,amount,account_id").eq("track_id", track.id)
+      .order("planned_on"),
+  ]);
+  if (links?.error || (scheduled && scheduled.error)) return null;
+  const applied = links?.data ?? [];
+  const confirmed = new Set(applied.map((payment) => payment.card_payment_id));
+  const plans = (scheduled ? scheduled.data ?? [] : [])
+    .filter((plan) => !confirmed.has(plan.id));
+  return {
+    track: track ? { id: track.id, staged: track.staged } : null,
+    paid: applied.map((payment) => Number(payment.amount)),
+    plans,
+    payments: payments.data.map((payment) => ({
+      id: payment.id,
+      date: payment.date,
+      amount: payment.transactions.reduce((sum, row) => sum + Number(row.amount), 0),
+    })),
+  };
+}
+
 export async function getAccounts() {
   const { supabase, profile, permissions } = await requireModule(
     "accounts",

@@ -197,7 +197,7 @@ export async function payTrackedPurchase(
   const { supabase } = await requireModule("accounts", "edit");
   await requireModule("transactions", "edit");
   const ids = {
-    request: accountIdSchema.safeParse(form.get("request_id")),
+    request: accountIdSchema.safeParse(form.get("request_id") || crypto.randomUUID()),
     card: accountIdSchema.safeParse(form.get("card_id")),
     track: accountIdSchema.safeParse(form.get("track_id")),
     account: accountIdSchema.safeParse(form.get("account_id")),

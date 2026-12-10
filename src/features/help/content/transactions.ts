@@ -74,7 +74,7 @@ export default {
     },
     {
       title: "Dejar una compra de tarjeta staged",
-      text: "Activa **Dejar compra staged** al registrar un gasto con tarjeta. También puedes activarlo desde el detalle de un gasto ya registrado. La compra cuenta en gastos y deuda desde su fecha. En **Billetera → Tarjeta → Abonos** puedes registrar o programar los pagos.",
+      text: "Abre el detalle de un gasto con tarjeta y toca **Abonar a esta compra**. Activa el seguimiento si aún no lo hiciste. Desde la ventana puedes registrar un pago, programar y confirmar abonos, o aplicar un pago existente. La compra cuenta en gastos y deuda desde su fecha.",
     },
   ],
 } satisfies Manual;
