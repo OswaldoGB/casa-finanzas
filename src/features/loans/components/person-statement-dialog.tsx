@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatUSD } from "@/lib/format";
 import { getPersonStatement } from "../statement-actions";
-import { statementEntry, type PersonStatement } from "../statement-export";
+import { statementLabel, type PersonStatement } from "../statement-export";
 
 export function PersonStatementDialog({
   person,
@@ -122,21 +122,6 @@ export function PersonStatementDialog({
         </form>
         {current && (
           <section className="space-y-4">
-            <div className="bg-primary/10 space-y-2 rounded-xl border p-4">
-              <h3 className="text-xl font-semibold">{current.name}</h3>
-              <p>
-                Por cobrar{" "}
-                <strong>{formatUSD(current.closing.lent / 100)}</strong> · Por
-                pagar{" "}
-                <strong>{formatUSD(current.closing.borrowed / 100)}</strong>
-              </p>
-              {current.from && (
-                <p className="text-muted-foreground">
-                  Saldo inicial {formatUSD(current.opening.lent / 100)} por
-                  cobrar · {formatUSD(current.opening.borrowed / 100)} por pagar
-                </p>
-              )}
-            </div>
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -149,34 +134,43 @@ export function PersonStatementDialog({
               />
               Incluir cuentas y notas al compartir
             </label>
-            {current.entries.length === 0 && (
-              <p>Sin movimientos en el período.</p>
-            )}
-            <ul className="divide-y">
-              {current.entries.map((line) => (
-                <li key={`${line.id}:${line.kind}`} className="py-2">
-                  <p className="text-muted-foreground">
-                    {statementEntry(line)}
-                  </p>
-                  <p className="font-medium break-words">
-                    {formatUSD(line.amount)} · {line.label}
-                  </p>
-                  {line.due && <p>Pago esperado {line.due}</p>}
-                  {line.items?.length ? (
-                    <p className="break-words">{line.items.join(" · ")}</p>
-                  ) : null}
-                  {showPrivate && line.account && <p>{line.account}</p>}
-                  {showPrivate && line.note && (
-                    <p className="break-words whitespace-pre-wrap">
-                      {line.note}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <p className="text-muted-foreground text-xs">
-              Calculado con los registros actuales al cierre del {current.to}.
-            </p>
+            <article className="rounded-md border border-slate-200 bg-white p-3 text-slate-950 sm:p-5">
+              <header className="border-b-2 border-slate-900 pb-3">
+                <p className="text-[10px] font-semibold tracking-widest text-slate-600 uppercase">Casa &amp; Finanzas · Estado de cuenta</p>
+                <h3 className="mt-1 break-words text-xl font-semibold">{current.name}</h3>
+                <p className="text-xs text-slate-600">{current.from ? `${current.from} al ${current.to}` : `Al cierre del ${current.to}`} · USD</p>
+              </header>
+              <dl className="grid grid-cols-2 gap-3 border-b border-slate-200 py-2.5 text-xs tabular-nums">
+                <div><dt className="text-slate-600">Saldo por cobrar</dt><dd className="text-base font-semibold">{formatUSD(current.closing.lent / 100)}</dd></div>
+                <div><dt className="text-slate-600">Saldo por pagar</dt><dd className="text-base font-semibold">{formatUSD(current.closing.borrowed / 100)}</dd></div>
+                {current.from && <div className="col-span-2 text-slate-600">Saldo inicial · {formatUSD(current.opening.lent / 100)} por cobrar · {formatUSD(current.opening.borrowed / 100)} por pagar</div>}
+              </dl>
+              <table className="w-full table-fixed text-left text-xs tabular-nums">
+                <thead className="border-b border-slate-300 bg-slate-100 text-slate-700">
+                  <tr><th scope="col" className="w-[5.2rem] p-1.5">Fecha</th><th scope="col" className="p-1.5">Concepto</th><th scope="col" className="w-[5.75rem] p-1.5 text-right">Importe</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {current.entries.length === 0 && <tr><td colSpan={3} className="px-1.5 py-3 text-slate-600">Sin movimientos en el período.</td></tr>}
+                  {current.entries.map((line) => (
+                    <tr key={`${line.id}:${line.kind}`} className="align-top">
+                      <td className="px-1.5 py-2 text-slate-600">{line.date}</td>
+                      <td className="px-1.5 py-2 break-words">
+                        <p className="font-semibold">{line.label}</p>
+                        <p className="text-[11px] text-slate-600">
+                          {statementLabel[line.kind]} · {line.direction === "lent" ? "Por cobrar" : "Por pagar"}
+                          {line.due && ` · Vence ${line.due}`}
+                        </p>
+                        {line.items?.length ? <p className="text-[11px] text-slate-600">{line.items.join(" · ")}</p> : null}
+                        {showPrivate && line.account && <p className="text-[11px] text-slate-600">{line.account}</p>}
+                        {showPrivate && line.note && <p className="text-[11px] whitespace-pre-wrap text-slate-600">{line.note}</p>}
+                      </td>
+                      <td className="px-1.5 py-2 text-right font-semibold">{formatUSD(line.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <footer className="border-t border-slate-300 pt-2 text-[10px] text-slate-600">Calculado con los registros al cierre del {current.to}.</footer>
+            </article>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"

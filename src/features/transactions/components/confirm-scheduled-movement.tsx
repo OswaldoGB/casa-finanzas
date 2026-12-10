@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import { toast } from "sonner";
+import type { FormState } from "@/features/auth/schemas";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +25,11 @@ export function ConfirmScheduledMovement({
   editable: boolean;
 }) {
   const [state, action, pending] = useActionState(
-    confirmTransaction,
+    async (previous: FormState, form: FormData) => {
+      const result = await confirmTransaction(previous, form);
+      if (result?.ok) toast.success(result.ok);
+      return result;
+    },
     undefined,
   );
 

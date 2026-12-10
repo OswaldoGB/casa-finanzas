@@ -77,6 +77,7 @@ export default {
       tips: [
         "El vínculo conserva el monto y los abonos previos. Si la compra fue con tarjeta, verás la fecha de pago del corte o una fecha estimada.",
         "En **Registrar abono**, abre **Abonar a ítems de compras vinculadas** para indicar cuánto pagaron de cada renglón. **Ver abonos** muestra el desglose nuevo y conserva los abonos generales anteriores.",
+        "En **Ver abonos → Editar abono** puedes corregir importe, fecha, cuenta o notas. Para abonos por ítem, corrige los importes de cada partida. Si el nuevo saldo deja el préstamo pendiente, vuelve a aparecer entre los activos.",
         "Los avisos se agrupan por corte en la bandeja y llegan a los dispositivos que hayas activado. Cuando la tarjeta se paga, el vínculo sigue mostrando si queda saldo por recuperar.",
       ],
     },

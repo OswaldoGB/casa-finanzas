@@ -340,7 +340,8 @@ export async function payDebt(
   });
   if (result.error) return { error: result.error.message };
   refresh();
-  return { ok: "Abono registrado." };
+  const { data: loan } = await supabase.from("loans").select("status").eq("id", v.id).single();
+  return { ok: loan?.status === "paid" ? "Deuda saldada." : "Abono registrado." };
 }
 export async function repayLoan(
   _: FormState,
@@ -373,7 +374,8 @@ export async function repayLoan(
     });
     if (result.error) return { error: result.error.message };
     refresh();
-    return { ok: "Abono registrado." };
+    const { data: loan } = await supabase.from("loans").select("status").eq("id", ids.data.id).single();
+    return { ok: loan?.status === "paid" ? "Préstamo saldado." : "Abono registrado." };
   }
   const parsed = repaymentSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
@@ -386,7 +388,28 @@ export async function repayLoan(
   });
   if (result.error) return { error: result.error.message };
   refresh();
-  return { ok: "Abono registrado." };
+  const { data: loan } = await supabase.from("loans").select("status").eq("id", v.id).single();
+  return { ok: loan?.status === "paid" ? "Préstamo saldado." : "Abono registrado." };
+}
+
+export async function editLoanRepayment(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, profile, permissions } = await requireModule("loans", "edit");
+  if (!canAccess(profile.role, permissions, "transactions", "edit"))
+    return { error: "Necesitas permiso para editar movimientos." };
+  const parsed = repaymentSchema.safeParse(Object.fromEntries(form));
+  const notes = z.string().trim().max(2000).safeParse(form.get("notes") ?? "");
+  const items = [...form.entries()].filter(([key]) => key.startsWith("item:")).map(([key, value]) => ({
+    loan_item_id: key.slice(5), amount_cents: Math.round(Number(value) * 100),
+  }));
+  const selection = items.length ? repaymentSelection.safeParse(items) : null;
+  if (!parsed.success || !notes.success || selection?.success === false) return { error: "Revisa la fecha, la cuenta y los importes." };
+  const v = parsed.data;
+  const { error } = await supabase.rpc("edit_loan_repayment", {
+    p_id: v.id, p_amount: v.amount, p_date: v.date, p_account_id: v.account_id, p_notes: notes.data, p_items: selection?.data,
+  });
+  if (error) return { error: error.message };
+  refresh();
+  return { ok: "Abono actualizado." };
 }
 export async function writeOffLoan(
   _: FormState,
@@ -496,7 +519,7 @@ export async function getLoanRepaymentHistory(loanId: string) {
     .from("loans").select("direction").eq("household_id", profile.household_id).eq("id", id).single();
   if (loanError) throw new Error("Préstamo no disponible.");
   const { data, error } = await supabase.from("transactions")
-    .select("id,date,created_at,amount,status,description,notes,account:accounts!transactions_account_id_household_id_fkey(name),author:profiles!transactions_created_by_household_id_fkey(full_name),method:payment_methods!transactions_payment_method_id_household_id_fkey(name),loan_item_repayments(loan_item_id,amount_cents,loan_purchase_items(name))")
+    .select("id,date,created_at,created_by,account_id,amount,status,description,notes,account:accounts!transactions_account_id_household_id_fkey(name),author:profiles!transactions_created_by_household_id_fkey(full_name),method:payment_methods!transactions_payment_method_id_household_id_fkey(name),loan_item_repayments(loan_item_id,amount_cents,loan_purchase_items(name))")
     .eq("household_id", profile.household_id)
     .eq("loan_id", id)
     .eq("type", loan.direction === "borrowed" ? "loan_out" : "loan_repayment")
@@ -515,6 +538,7 @@ export async function getLoanRepaymentHistory(loanId: string) {
   }
   return data.map((payment) => ({
     ...payment,
+    editable: payment.status === "posted" && (profile.role === "admin" || payment.created_by === profile.id),
     loan_item_repayments: [...payment.loan_item_repayments, ...(itemPayments.get(payment.id) ?? [])],
   }));
 }

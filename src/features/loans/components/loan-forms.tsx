@@ -4,6 +4,7 @@ import { LoanPurchasePicker } from "./loan-purchase-picker";
 import { formatUSD } from "@/lib/format";
 import type { LoanItem } from "../queries";
 import { toast } from "sonner";
+import { CircleCheck } from "lucide-react";
 import { MoneyInput } from "@/components/ui/money-input";
 
 import { useActionState, useId, useState } from "react";
@@ -267,10 +268,12 @@ export function RepayLoanForm({
   const [payments, setPayments] = useState<Record<string, string>>({});
   const [state, action, pending] = useActionState(
     async (previous: FormState, form: FormData) => {
+      const scroll = window.scrollY;
       const result = await repayLoan(previous, form);
       if (result?.ok) {
         setPayments({});
-        if (items.length) toast.success(result.ok);
+        toast.success(result.ok, { icon: <CircleCheck className="size-5" aria-hidden /> });
+        if (result.ok === "Préstamo saldado.") requestAnimationFrame(() => window.scrollTo({ top: scroll, behavior: "instant" }));
       }
       return result;
     },
@@ -350,7 +353,7 @@ export function RepayLoanForm({
       <p className="text-muted-foreground text-xs">
         El abono entra en la cuenta elegida. No cuenta como ingreso.
       </p>
-      <Feedback state={state} />
+      <Feedback state={state?.error || state?.fieldErrors ? state : undefined} />
       <button
         className={button}
         disabled={
@@ -680,7 +683,15 @@ export function PayDebtForm({
   today: string;
   accounts: { id: string; name: string; type?: string }[];
 }) {
-  const [state, action, pending] = useActionState(payDebt, undefined);
+  const [state, action, pending] = useActionState(async (previous: FormState, form: FormData) => {
+    const scroll = window.scrollY;
+    const result = await payDebt(previous, form);
+    if (result?.ok) {
+      toast.success(result.ok, { icon: <CircleCheck className="size-5" aria-hidden /> });
+      if (result.ok === "Deuda saldada.") requestAnimationFrame(() => window.scrollTo({ top: scroll, behavior: "instant" }));
+    }
+    return result;
+  }, undefined);
   return (
     <form action={action} className="grid gap-3">
       <input type="hidden" name="id" value={debt.id} />
@@ -691,7 +702,7 @@ export function PayDebtForm({
         max={debt.pending}
         accountLabel="¿De qué cuenta sale el abono?"
       />
-      <Feedback state={state} />
+      <Feedback state={state?.error || state?.fieldErrors ? state : undefined} />
       <button className={button} disabled={pending}>
         {pending ? "Guardando…" : "Registrar abono"}
       </button>

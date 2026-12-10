@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ export function TransactionDialog({
   compact?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const heading = useRef<HTMLHeadingElement>(null);
   const router = useRouter();
   const editing = Boolean(transaction);
   const requestedFromUrl = useSearchParams().get("new") === "1" && !editing;
@@ -89,9 +90,17 @@ export function TransactionDialog({
           {!compact && (editing ? "Editar movimiento" : "Nuevo movimiento")}
         </button>
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[calc(100%-1rem)] overflow-y-auto p-5 sm:max-w-xl">
+      <DialogContent
+        onOpenAutoFocus={(event) => {
+          if (editing && window.matchMedia("(pointer: coarse)").matches) {
+            event.preventDefault();
+            heading.current?.focus({ preventScroll: true });
+          }
+        }}
+        className="max-h-[calc(100dvh-2rem)] max-w-[calc(100%-1rem)] overflow-y-auto overscroll-contain p-5 sm:max-w-xl"
+      >
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle ref={heading} tabIndex={-1} className="outline-none">
             {editing ? "Editar movimiento" : "Nuevo movimiento"}
           </DialogTitle>
           <DialogDescription>

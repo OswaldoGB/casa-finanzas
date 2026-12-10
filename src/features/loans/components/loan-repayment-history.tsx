@@ -11,18 +11,22 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { formatUSD } from "@/lib/format";
-import { getLoanRepaymentHistory } from "../actions";
+import { editLoanRepayment, getLoanRepaymentHistory } from "../actions";
+import { ActionForm } from "@/features/projects/components/action-form";
+import { MoneyInput } from "@/components/ui/money-input";
 
 export function LoanRepaymentHistory({
   id,
   name,
   timezone,
   borrowed,
+  accounts,
 }: {
   id: string;
   name: string;
   timezone: string;
   borrowed: boolean;
+  accounts: { id: string; name: string; type?: string }[];
 }) {
   const [history, setHistory] =
     useState<Awaited<ReturnType<typeof getLoanRepaymentHistory>>>();
@@ -136,6 +140,49 @@ export function LoanRepaymentHistory({
                       </li>
                     ))}
                   </ul>
+                )}
+                {payment.editable && accounts.length > 0 && (
+                  <details className="rounded-lg border px-3 py-2">
+                    <summary className="text-primary cursor-pointer text-sm font-medium">Editar abono</summary>
+                    <ActionForm action={editLoanRepayment} onSuccess={load} label="Guardar cambios" className="mt-3 grid gap-2 text-sm">
+                      <input type="hidden" name="id" value={payment.id} />
+                      {payment.loan_item_repayments.length > 0 ? (
+                        <>
+                          <input type="hidden" name="amount" value={payment.amount} />
+                          {payment.loan_item_repayments.map((line) => (
+                            <label key={line.loan_item_id} className="grid gap-1">
+                              {line.loan_purchase_items?.name ?? "Ítem"}
+                              <MoneyInput name={`item:${line.loan_item_id}`} min={0.01} defaultValue={line.amount_cents / 100} required />
+                            </label>
+                          ))}
+                        </>
+                      ) : (
+                        <label className="grid gap-1">
+                          Importe
+                          <MoneyInput name="amount" min={0.01} defaultValue={payment.amount} required />
+                        </label>
+                      )}
+                      <label className="grid gap-1">
+                        Fecha
+                        <input type="date" name="date" defaultValue={payment.date} required className="rounded-lg border px-2 py-1.5" />
+                      </label>
+                      <label className="grid gap-1">
+                        {borrowed ? "Cuenta de origen" : "Cuenta de depósito"}
+                        <select name="account_id" defaultValue={payment.account_id ?? ""} required className="rounded-lg border px-2 py-1.5">
+                          <option value="">Elige una cuenta</option>
+                          {payment.account_id && !accounts.some((account) => account.id === payment.account_id) && (
+                            <option value={payment.account_id}>{payment.account?.name ?? "Cuenta actual"}</option>
+                          )}
+                          {accounts.filter((account) => account.type !== "credit_card").map((account) =>
+                            <option key={account.id} value={account.id}>{account.name}</option>)}
+                        </select>
+                      </label>
+                      <label className="grid gap-1">
+                        Notas
+                        <textarea name="notes" defaultValue={payment.notes ?? ""} maxLength={2000} className="rounded-lg border px-2 py-1.5" />
+                      </label>
+                    </ActionForm>
+                  </details>
                 )}
                 <DialogClose asChild>
                   <Link

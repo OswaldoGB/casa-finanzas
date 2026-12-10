@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useId, type ReactNode } from "react";
+import { useActionState, useId, type ReactNode } from "react";
+import { toast } from "sonner";
 import type { FormState } from "@/features/auth/schemas";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
@@ -19,9 +20,15 @@ export function ActionForm({
   confirm?: string;
   onSuccess?: () => void;
 }) {
-  const [state, submit, pending] = useActionState(action, undefined);
+  const [state, submit, pending] = useActionState(async (previous: FormState, form: FormData) => {
+    const result = await action(previous, form);
+    if (result?.ok) {
+      toast.success(result.ok);
+      onSuccess?.();
+    }
+    return result;
+  }, undefined);
   const formId = useId();
-  useEffect(() => { if (state?.ok && onSuccess) onSuccess(); }, [state, onSuccess]);
   return (
     <form id={formId} action={submit} className={className}>
       {children}
@@ -38,11 +45,6 @@ export function ActionForm({
             )),
           )}
         </ul>
-      )}
-      {state?.ok && (
-        <p role="status" className="text-sm text-emerald-600">
-          {state.ok}
-        </p>
       )}
       {confirm ? (
         <ConfirmDialog

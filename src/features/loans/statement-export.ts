@@ -9,10 +9,6 @@ export const statementLabel = {
   writeOff: "Incobrable",
 } satisfies Record<StatementLine["kind"], string>;
 
-export function statementEntry(line: StatementLine) {
-  return `${line.date} · ${line.direction === "lent" ? "Me debe" : "Le debo"} · ${statementLabel[line.kind]}`;
-}
-
 export function renderStatement(
   report: PersonStatement,
   privateDetails: boolean,
@@ -21,8 +17,10 @@ export function renderStatement(
   const width = 1120;
   const height = 1584;
   const margin = 72;
-  let ctx: CanvasRenderingContext2D;
+  let ctx!: CanvasRenderingContext2D;
   let y = 0;
+  const conceptX = 232;
+  const amountX = width - margin - 170;
 
   function write(
     text: string,
@@ -30,10 +28,11 @@ export function renderStatement(
     color: string,
     weight = 400,
     x = margin,
+    maxWidth = width - x - margin,
   ) {
     ctx.font = `${weight} ${size}px Arial, sans-serif`;
     ctx.fillStyle = color;
-    ctx.fillText(text, x, y, width - x - margin);
+    ctx.fillText(text, x, y, maxWidth);
   }
 
   function newPage() {
@@ -44,85 +43,114 @@ export function renderStatement(
     if (!context) throw new Error("No se pudo preparar la imagen.");
     ctx = context;
     pages.push(page);
-    ctx.fillStyle = "#f7f8fb";
+    ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = "#242044";
-    ctx.fillRect(0, 0, width, 240);
+    ctx.fillStyle = "#172436";
+    ctx.fillRect(margin, 50, width - margin * 2, 3);
     y = 72;
-    write("CASA & FINANZAS  /  ESTADO DE CUENTA", 22, "#c9c3ff", 700);
-    y = 138;
-    write(report.name, 48, "#ffffff", 700);
-    y = 196;
+    write("CASA & FINANZAS  /  ESTADO DE CUENTA", 17, "#425167", 700);
+    y = 121;
+    write(report.name, 36, "#172436", 700);
+    y = 151;
     write(
       report.from
         ? `${report.from} al ${report.to}`
         : `Al cierre del ${report.to}`,
-      25,
-      "#e4e0ff",
+      19,
+      "#425167",
     );
     y = height - 56;
     write(
       `Calculado con los registros actuales · Página ${pages.length}`,
-      20,
+      16,
       "#535b70",
     );
-    y = 309;
+    y = 198;
+    if (pages.length > 1) tableHeader();
   }
 
-  function textBlock(text: string, size: number, color: string, weight = 400) {
+  function tableHeader() {
+    ctx.fillStyle = "#eef1f5";
+    ctx.fillRect(margin, y - 20, width - margin * 2, 31);
+    write("FECHA", 16, "#425167", 700, margin + 8);
+    write("CONCEPTO", 16, "#425167", 700, conceptX);
+    write("IMPORTE (USD)", 16, "#425167", 700, amountX);
+    y += 40;
+  }
+
+  function wrap(text: string, size: number, x: number) {
+    const lines: string[] = [];
+    ctx.font = `400 ${size}px Arial, sans-serif`;
     while (text.length) {
-      if (y > 1440) newPage();
-      ctx!.font = `${weight} ${size}px Arial, sans-serif`;
       let end = text.length;
       while (
         end > 1 &&
-        ctx!.measureText(text.slice(0, end)).width > width - 2 * margin
+        ctx.measureText(text.slice(0, end)).width > width - x - margin
       )
         end--;
       const boundary = text.lastIndexOf(" ", end);
       if (end < text.length && boundary > 0) end = boundary;
-      write(text.slice(0, end), size, color, weight);
+      lines.push(text.slice(0, end));
       text = text.slice(end).trimStart();
-      y += size + 15;
+    }
+    return lines;
+  }
+
+  function textBlock(text: string, size: number, color: string, x = conceptX) {
+    for (const line of wrap(text, size, x)) {
+      if (y > 1440) newPage();
+      write(line, size, color, 400, x);
+      y += size + 5;
     }
   }
 
   newPage();
   write(
     `Por cobrar  ${formatUSD(report.closing.lent / 100)}`,
-    33,
-    "#242044",
+    24,
+    "#172436",
     700,
   );
   write(
     `Por pagar  ${formatUSD(report.closing.borrowed / 100)}`,
-    33,
-    "#242044",
+    24,
+    "#172436",
     700,
     600,
   );
-  y += 56;
+  y += 34;
   if (report.from) {
     textBlock(
       `Saldo inicial: ${formatUSD(report.opening.lent / 100)} por cobrar · ${formatUSD(report.opening.borrowed / 100)} por pagar`,
-      23,
+      18,
       "#535b70",
+      margin,
     );
   }
-  y += 24;
+  y += 23;
+  tableHeader();
 
   if (report.entries.length === 0)
-    textBlock("Sin movimientos en el período.", 26, "#535b70");
+    textBlock("Sin movimientos en el período.", 20, "#535b70", margin);
   for (const line of report.entries) {
-    if (y > 1320) newPage();
-    textBlock(statementEntry(line), 21, "#535b70", 700);
-    textBlock(`${formatUSD(line.amount)} · ${line.label}`, 29, "#242044", 700);
-    if (line.due) textBlock(`Pago esperado: ${line.due}`, 22, "#535b70");
-    for (const item of line.items ?? []) textBlock(item, 22, "#535b70");
-    if (privateDetails && line.account) textBlock(line.account, 22, "#535b70");
-    if (privateDetails && line.note)
-      textBlock(line.note.replace(/\s+/g, " "), 22, "#535b70");
-    y += 24;
+    const details = [
+      `${statementLabel[line.kind]} · ${line.direction === "lent" ? "Por cobrar" : "Por pagar"}${line.due ? ` · Vence ${line.due}` : ""}`,
+      ...(line.items ?? []),
+      ...(privateDetails && line.account ? [line.account] : []),
+      ...(privateDetails && line.note ? [line.note.replace(/\s+/g, " ")] : []),
+    ];
+    const rowHeight = 40 + details.reduce((sum, detail) => sum + wrap(detail, 16, conceptX).length * 21, 0);
+    if (y + rowHeight > 1450 && y > 325) newPage();
+    write(line.date, 17, "#425167", 400, margin + 8);
+    write(line.label, 20, "#172436", 700, conceptX, amountX - conceptX - 16);
+    ctx.textAlign = "right";
+    write(formatUSD(line.amount), 20, "#172436", 700, width - margin - 8, 165);
+    ctx.textAlign = "left";
+    y += 23;
+    for (const detail of details) textBlock(detail, 16, "#535b70");
+    ctx.fillStyle = "#dce2ea";
+    ctx.fillRect(margin, y - 7, width - margin * 2, 1);
+    y += 17;
   }
   return pages;
 }

@@ -14,6 +14,7 @@ import {
   WriteOffLoanForm,
 } from "@/features/loans/components/loan-forms";
 import Link from "next/link";
+import { CircleCheck } from "lucide-react";
 import { LoadedLoanItems } from "./loaded-loan-items";
 import { LoanRepaymentHistory } from "./loan-repayment-history";
 import { PersonStatementDialog } from "./person-statement-dialog";
@@ -60,7 +61,8 @@ function LoanCard({
           </span>
         </h3>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="text-sm">
+          <span className={`inline-flex items-center gap-1 text-sm ${loan.status === "paid" ? "text-income" : ""}`}>
+            {loan.status === "paid" && <CircleCheck className="size-4" aria-hidden />}
             {loan.status === "paid"
               ? owed
                 ? "Pagada"
@@ -290,6 +292,7 @@ function LoanCard({
         name={person?.name ?? loan.debtor}
         timezone={data.timezone}
         borrowed={owed}
+        accounts={data.canOperate ? (owed ? data.sourceAccounts : data.depositAccounts) : []}
       />
       {data.canOperate && <DeleteLoanForm loan={loan} />}
     </article>

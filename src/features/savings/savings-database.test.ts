@@ -993,12 +993,19 @@ it("respeta las unidades de una compra al vincularla a un préstamo existente", 
     const linked = (await db.query<{ id: string }>(
       "select id from loan_purchase_reference_items where loan_id=$1", [loan.id],
     )).rows[0].id;
-    await db.query("select repay_loan_reference_items($1,'2026-12-18',$2,$3::jsonb)", [
+    const { rows: [itemPayment] } = await db.query<{ id: string }>("select repay_loan_reference_items($1,'2026-12-18',$2,$3::jsonb) id", [
       loan.id, cash.id, JSON.stringify([{ loan_item_id: linked, amount_cents: 1500 }]),
     ]);
     expect((await db.query("select recovered_amount::text from loans where id=$1", [loan.id])).rows).toEqual([{ recovered_amount: "20.00" }]);
     expect((await db.query("select (loan_reference_items($1)->0->>'pendingCents') remaining", [loan.id])).rows).toEqual([{ remaining: "500" }]);
     await db.query("select prepare_card_notifications('2026-12-18 15:00Z')");
     expect((await db.query("select is_active from user_notifications where finance_card_id=$1", [card.id])).rows).toEqual([{ is_active: false }]);
+    await db.query("select edit_loan_repayment($1,15,'2026-12-19',$2,'Corrección',$3::jsonb)", [
+      itemPayment.id, cash.id, JSON.stringify([{ loan_item_id: linked, amount_cents: 1200 }]),
+    ]);
+    expect((await db.query("select recovered_amount::text,status from loans where id=$1", [loan.id])).rows)
+      .toEqual([{ recovered_amount: "17.00", status: "active" }]);
+    expect((await db.query("select amount::text,date::text,notes from transactions where id=$1", [itemPayment.id])).rows)
+      .toEqual([{ amount: "12.00", date: "2026-12-19", notes: "Corrección" }]);
   } finally { await db.exec("rollback"); }
 });
