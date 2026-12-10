@@ -13,6 +13,7 @@ const LOADERS: Record<string, () => Promise<{ default: Manual }>> = {
   reports: () => import("./content/reports"),
   loans: () => import("./content/loans"),
   savings: () => import("./content/savings"),
+  provisions: () => import("./content/provisions"),
   reminders: () => import("./content/reminders"),
   notifications: () => import("./content/notifications"),
   lists: () => import("./content/lists"),

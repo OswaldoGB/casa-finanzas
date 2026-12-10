@@ -14,6 +14,7 @@ export function provisionPreview(input: {
   targetDate: string | null;
   income: number | null;
   available: number | undefined;
+  through?: string;
 }) {
   const rows: { date: string; requested: number; availableAfter: number | undefined }[] = [];
   let date = input.first;
@@ -29,7 +30,12 @@ export function provisionPreview(input: {
     for (let upcoming = next(date); upcoming <= targetThrough && targetSlots < 1000; upcoming = next(upcoming))
       targetSlots++;
   }
-  for (let i = 0; i < 3 && remaining > 0 && (!input.end || date <= input.end); i++) {
+  for (
+    let i = 0;
+    i < (input.through ? 31 : 3) && remaining > 0 &&
+      (!input.end || date <= input.end) && (!input.through || date <= input.through);
+    i++
+  ) {
     const target = input.calculation === "target"
       ? Math.ceil(remaining / Math.max(1, targetSlots))
       : input.calculation === "percent"

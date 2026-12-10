@@ -45,13 +45,15 @@ export function GoalForm({
   goal,
   accounts,
   today,
+  fixedType,
 }: {
   goal?: SavingsGoal;
   accounts: { id: string; name: string }[];
   today: string;
+  fixedType?: SavingsGoal["type"];
 }) {
   const [state, action, pending] = useActionState(saveGoal, undefined);
-  const [type, setType] = useState(goal?.type ?? "goal");
+  const [type, setType] = useState(goal?.type ?? fixedType ?? "goal");
   const [cadence, setCadence] = useState<string>(goal?.cadence ?? (goal ? "" : "quincenal"));
   const [name, setName] = useState(goal?.name ?? "");
   const [color, setColor] = useState(goal?.color ?? "#10b981");
@@ -69,7 +71,7 @@ export function GoalForm({
   return (
     <form action={action} className="grid gap-3">
       {goal && <input type="hidden" name="id" value={goal.id} />}
-      {!goal && (
+      {!goal && fixedType !== "goal" && (
         <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-template`}>
           Plantilla de provisión (opcional)
           <select id={`${prefix}-template`} className={field} defaultValue=""
@@ -102,7 +104,7 @@ export function GoalForm({
           className={field}
         />
       </label>
-      <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-type`}>
+      {fixedType ? <input type="hidden" name="type" value={fixedType} /> : <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-type`}>
         Tipo
         <select
           id={`${prefix}-type`}
@@ -114,7 +116,7 @@ export function GoalForm({
           <option value="goal">Meta de ahorro (viaje, carro…)</option>
           <option value="provision">Reserva para una compra que se repite</option>
         </select>
-      </label>
+      </label>}
       {type === "provision" && (
         <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-cadence`}>
           ¿Cada cuándo apartas?
@@ -225,7 +227,7 @@ export function GoalForm({
           ? "Guardando…"
           : goal
             ? "Guardar cambios"
-            : "Crear meta o provisión"}
+            : type === "provision" ? "Crear provisión" : "Crear meta"}
       </button>
     </form>
   );

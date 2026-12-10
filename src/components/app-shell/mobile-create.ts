@@ -52,6 +52,10 @@ const actions: [string, MobileCreateAction][] = [
     { href: "/savings#new-savings", label: "Nueva meta", module: "savings" },
   ],
   [
+    "/provisions",
+    { href: "/provisions#new-provision", label: "Nueva provisión", module: "savings", target: "new-provision" },
+  ],
+  [
     "/inventory",
     {
       href: "/inventory#new-inventory",

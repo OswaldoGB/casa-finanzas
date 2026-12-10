@@ -86,7 +86,7 @@ export async function ProjectFunding({
         <h2 className="font-semibold">Financiación</h2>
         {goal ? (
           <Link
-            href={`/savings#${goal.id}`}
+            href={`/${goal.type === "provision" ? "provisions" : "savings"}#${goal.id}`}
             className="text-primary text-sm underline"
           >
             {goal.name}

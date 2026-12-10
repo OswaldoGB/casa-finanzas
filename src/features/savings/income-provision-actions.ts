@@ -48,6 +48,7 @@ export async function configureIncomeProvision(
   });
   if (error) return { error: error.message };
   revalidatePath("/savings");
+  revalidatePath("/provisions");
   revalidatePath("/projections");
   return {
     ok: income ? "Regla de provisión guardada." : "Programación desactivada.",
@@ -72,6 +73,7 @@ export async function approveIncomeProvision(
     };
   for (const path of [
     "/savings",
+    "/provisions",
     "/dashboard",
     "/projections",
     "/transactions",

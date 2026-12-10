@@ -8,6 +8,7 @@ import { goalSchema, goalOperationSchema, restartSchema } from "./schemas";
 function refresh() {
   for (const path of [
     "/savings",
+    "/provisions",
     "/accounts",
     "/transactions",
     "/dashboard",
@@ -52,6 +53,31 @@ export async function saveGoal(
     return { error: result.error?.message ?? "No se pudo guardar la meta." };
   refresh();
   return { ok: "Meta guardada." };
+}
+
+export async function getProvisionHistory(goalId: string, from: number) {
+  const { supabase, profile, permissions } = await requireModule("savings");
+  if (!canAccess(profile.role, permissions, "transactions", "view")) return null;
+  const id = z.string().uuid().parse(goalId);
+  const offset = z.number().int().min(0).max(100000).parse(from);
+  const { data: goal, error: lookupError } = await supabase.from("savings_goals")
+    .select("id").eq("id", id).eq("household_id", profile.household_id).eq("type", "provision").maybeSingle();
+  if (lookupError || !goal) throw new Error("Provisión no disponible.");
+  const { data, error } = await supabase.from("transactions")
+    .select("id,date,type,amount,description")
+    .eq("household_id", profile.household_id).eq("savings_goal_id", id).eq("status", "posted")
+    .in("type", ["goal_contribution", "goal_withdrawal"])
+    .order("date", { ascending: false }).order("id", { ascending: false }).range(offset, offset + 20);
+  if (error) throw new Error("No se pudo cargar el historial.");
+  const rows = data.slice(0, 20);
+  const { data: expenses, error: expenseError } = rows.length
+    ? await supabase.from("savings_goal_expenses").select("id,withdrawal_transaction_id,expense_transaction_id")
+        .eq("household_id", profile.household_id).eq("goal_id", id)
+        .in("withdrawal_transaction_id", rows.map((row) => row.id))
+    : { data: [], error: null };
+  if (expenseError) throw new Error("No se pudieron cargar los gastos vinculados.");
+  const links = new Map(expenses.map((expense) => [expense.withdrawal_transaction_id, expense]));
+  return { rows: rows.map((row) => ({ ...row, expense: links.get(row.id) })), next: data.length > 20 ? offset + 20 : null };
 }
 export async function restartProvision(
   _: FormState,

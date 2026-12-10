@@ -2,9 +2,9 @@ import "server-only";
 import { requireModule } from "@/features/permissions/queries";
 import { canAccess } from "@/features/permissions/modules";
 import { todayInTimeZone } from "@/features/recurring/processing";
-import { savingsSnapshotSchema } from "./schemas";
+import { savingsSnapshotSchema, type SavingsGoal } from "./schemas";
 import { decimalToCents } from "@/features/finance/balances";
-export async function getSavings() {
+export async function getSavings(type?: SavingsGoal["type"]) {
   const { supabase, profile, permissions } = await requireModule("savings");
   const canSeeExpenses = canAccess(profile.role, permissions, "transactions", "view");
   const canOperate =
@@ -35,17 +35,19 @@ export async function getSavings() {
           .order("date", { ascending: false })
           .limit(40)
       : Promise.resolve({ data: [], error: null }),
-    canSeeExpenses
+    canSeeExpenses && type !== "goal"
       ? supabase.from("recurring_rules").select("id,name,account_id,next_run_date,amount,is_active,start_date,end_date,frequency,interval_count")
           .eq("household_id", profile.household_id).eq("type", "income").order("name")
       : null,
-    supabase.from("income_provision_rules").select("*").eq("household_id", profile.household_id),
-    supabase.from("income_provision_entries").select("id,goal_id,requested,applied,pending,scheduled_on")
-      .eq("household_id", profile.household_id).gt("pending", 0),
-    canOperate ? supabase.rpc("account_balances") : null,
+    type !== "goal" ? supabase.from("income_provision_rules").select("*").eq("household_id", profile.household_id) : null,
+    type !== "goal" ? supabase.from("income_provision_entries").select("id,goal_id,requested,applied,pending,scheduled_on")
+      .eq("household_id", profile.household_id).gt("pending", 0) : null,
+    canOperate && type !== "goal" ? supabase.rpc("account_balances") : null,
   ]);
   if (snapshot.error || accounts.error || household.error)
     throw new Error("No se pudieron cargar las metas.");
+  const allGoals = savingsSnapshotSchema.parse(snapshot.data);
+  const goals = type ? allGoals.filter((goal) => goal.type === type) : allGoals;
   // Constancia de lo gastado en cada meta (gastos cargados a ella).
   const links = await supabase
     .from("savings_goal_expenses")
@@ -67,7 +69,7 @@ export async function getSavings() {
       date: txById.get(l.expense_transaction_id)?.date ?? "",
     }))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const projects = canAccess(profile.role, permissions, "projects", "view")
+  const projects = type !== "provision" && canAccess(profile.role, permissions, "projects", "view")
     ? await Promise.all([
         supabase.from("project_savings_goals").select("goal_id,project_id").eq("household_id", profile.household_id),
         supabase.from("projects").select("id,name").eq("household_id", profile.household_id),
@@ -83,9 +85,8 @@ export async function getSavings() {
     && canAccess(profile.role, permissions, "savings", "edit")
     ? (projects?.[1].data ?? []).filter((project) => !linkedProjects.has(project.id))
     : [];
-  const goals = savingsSnapshotSchema.parse(snapshot.data);
   const reservedByAccount = new Map<string, number>();
-  for (const goal of goals) {
+  for (const goal of allGoals) {
     if (goal.account_id)
       reservedByAccount.set(goal.account_id, (reservedByAccount.get(goal.account_id) ?? 0) + decimalToCents(goal.balance));
   }
@@ -95,9 +96,9 @@ export async function getSavings() {
   return {
     goalExpenses,
     incomeRules: incomeRules?.data ?? [],
-    provisionRules: provisionRules.data ?? [],
-    provisionEntries: provisionEntries.data ?? [],
-    provisionsUnavailable: Boolean(incomeRules?.error || provisionRules.error || provisionEntries.error),
+    provisionRules: provisionRules?.data ?? [],
+    provisionEntries: provisionEntries?.data ?? [],
+    provisionsUnavailable: Boolean(incomeRules?.error || provisionRules?.error || provisionEntries?.error),
     provisionAvailable,
 
     goalProjects,

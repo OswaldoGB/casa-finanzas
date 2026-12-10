@@ -4,6 +4,7 @@ import {
   ChartColumn,
   ChartPie,
   FolderKanban,
+  CalendarClock,
   HandCoins,
   Landmark,
   LayoutDashboard,
@@ -82,6 +83,7 @@ export const NAV: { label: string; items: NavItem[] }[] = [
         label: "Ahorros",
         icon: PiggyBank,
       },
+      { module: "savings", href: "/provisions", label: "Provisiones", icon: CalendarClock },
     ],
   },
   {

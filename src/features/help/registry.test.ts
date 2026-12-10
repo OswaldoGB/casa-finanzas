@@ -23,7 +23,7 @@ describe("contenido de los manuales", () => {
   it("cada pantalla del menú tiene un manual completo que se puede cargar", async () => {
     const { loadManual } = await import("./registry");
     const all = visibleManuals("admin", {});
-    expect(all).toHaveLength(16);
+    expect(all).toHaveLength(17);
     for (const entry of all) {
       const m = await loadManual(entry.key);
       expect(m.title, entry.key).toBeTruthy();

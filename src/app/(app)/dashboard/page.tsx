@@ -524,7 +524,7 @@ export default async function DashboardPage() {
             <ul className="mt-3 space-y-3">
               {savings.goals.slice(0, 4).map((goal) => (
                 <li key={goal.id}>
-                  <Link href="/savings" className="block rounded-lg transition-opacity hover:opacity-75">
+                  <Link href={`/${goal.type === "provision" ? "provisions" : "savings"}#${goal.id}`} className="block rounded-lg transition-opacity hover:opacity-75">
                   <div className="flex justify-between gap-3 text-sm">
                     <span>{goal.name}</span>
                     <span>
