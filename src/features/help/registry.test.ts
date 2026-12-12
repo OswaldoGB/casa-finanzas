@@ -9,7 +9,7 @@ describe("manuales", () => {
   });
   it("un miembro solo ve los módulos a los que tiene acceso, sin Configuración", () => {
     const keys = visibleManuals("member", { dashboard: "view", loans: "edit" }).map((m) => m.key);
-    expect(keys).toEqual(["dashboard", "loans"]);
+    expect(keys).toEqual(["dashboard", "loans", "rides"]);
   });
   it("detecta la pantalla actual, incluidas subrutas", () => {
     const all = visibleManuals("admin", {});
@@ -23,7 +23,7 @@ describe("contenido de los manuales", () => {
   it("cada pantalla del menú tiene un manual completo que se puede cargar", async () => {
     const { loadManual } = await import("./registry");
     const all = visibleManuals("admin", {});
-    expect(all).toHaveLength(17);
+    expect(all).toHaveLength(18);
     for (const entry of all) {
       const m = await loadManual(entry.key);
       expect(m.title, entry.key).toBeTruthy();

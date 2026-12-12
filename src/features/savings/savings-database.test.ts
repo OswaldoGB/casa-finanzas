@@ -1009,3 +1009,40 @@ it("respeta las unidades de una compra al vincularla a un préstamo existente", 
       .toEqual([{ amount: "12.00", date: "2026-12-19", notes: "Corrección" }]);
   } finally { await db.exec("rollback"); }
 });
+
+describe("raites", () => {
+  const bank = "00000000-0000-4000-8000-000000000022";
+  const bankBalance = async () =>
+    Number((await db.query<{ b: string }>("select balance::text b from account_balances() where account_id=$1", [bank])).rows[0].b);
+
+  it("marca y desmarca días, congela la tarifa y registra pagos como ingreso en la cuenta", async () => {
+    const person = (await db.query<{ id: string }>("select ride_person_save(null,'Ana',4) id")).rows[0].id;
+    for (const d of ["2026-12-01", "2026-12-02", "2026-12-03"])
+      expect((await db.query<{ marked: boolean }>("select ride_toggle($1,$2) marked", [person, d])).rows[0].marked).toBe(true);
+    expect((await db.query<{ marked: boolean }>("select ride_toggle($1,'2026-12-02') marked", [person])).rows[0].marked).toBe(false);
+    await db.query("select ride_person_save($1,'Ana',5)", [person]); // sube la tarifa: lo ya registrado no cambia
+    await db.query("select ride_toggle($1,'2026-12-04')", [person]);
+    const rides = await db.query<{ d: string; a: string }>("select date::text d, amount::text a from rides where person_id=$1 order by date", [person]);
+    expect(rides.rows).toEqual([
+      { d: "2026-12-01", a: "4.00" },
+      { d: "2026-12-03", a: "4.00" },
+      { d: "2026-12-04", a: "5.00" },
+    ]);
+
+    const cat = (await db.query<{ id: string }>("select id from categories where household_id=$1 and type='income' limit 1", [home])).rows[0].id;
+    const before = await bankBalance();
+    const tx = (await db.query<{ id: string }>("select ride_pay($1,5,'2026-12-05',$2,$3) id", [person, bank, cat])).rows[0].id;
+    expect(await bankBalance()).toBeCloseTo(before + 5);
+    const income = (await db.query<{ type: string; description: string }>("select type::text, description from transactions where id=$1", [tx])).rows[0];
+    expect(income).toEqual({ type: "income", description: "Pago de raites · Ana" });
+
+    const pay = (await db.query<{ id: string }>("select id from ride_payments where transaction_id=$1", [tx])).rows[0].id;
+    await db.query("select ride_payment_delete($1)", [pay]);
+    expect(await bankBalance()).toBeCloseTo(before);
+    expect((await db.query<{ n: number }>("select count(*)::int n from ride_payments where person_id=$1", [person])).rows[0].n).toBe(0);
+
+    await expect(
+      db.query("select ride_pay($1,5,'2026-12-05','00000000-0000-4000-8000-000000000021',$2)", [person, cat]),
+    ).rejects.toThrow("Elige la cuenta donde te pagaron");
+  });
+});

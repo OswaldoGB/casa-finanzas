@@ -5,6 +5,7 @@ import {
   ChartPie,
   FolderKanban,
   CalendarClock,
+  CarFront,
   HandCoins,
   Landmark,
   LayoutDashboard,
@@ -76,6 +77,7 @@ export const NAV: { label: string; items: NavItem[] }[] = [
         label: "Préstamos",
         icon: HandCoins,
       },
+      { module: "loans", href: "/rides", label: "Raites", icon: CarFront },
       {
         module: "savings",
         href: "/savings",

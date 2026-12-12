@@ -1280,6 +1280,96 @@ export type Database = {
           referencedColumns: ["id", "household_id"];
         }];
       };
+      ride_people: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          household_id: string;
+          id: string;
+          is_archived: boolean;
+          name: string;
+          rate: number;
+        };
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          household_id: string;
+          id?: string;
+          is_archived?: boolean;
+          name: string;
+          rate?: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          household_id?: string;
+          id?: string;
+          is_archived?: boolean;
+          name?: string;
+          rate?: number;
+        };
+        Relationships: [];
+      };
+      ride_payments: {
+        Row: {
+          amount: number;
+          created_at: string;
+          date: string;
+          household_id: string;
+          id: string;
+          person_id: string;
+          transaction_id: string;
+        };
+        Insert: {
+          amount: number;
+          created_at?: string;
+          date: string;
+          household_id: string;
+          id?: string;
+          person_id: string;
+          transaction_id: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          date?: string;
+          household_id?: string;
+          id?: string;
+          person_id?: string;
+          transaction_id?: string;
+        };
+        Relationships: [];
+      };
+      rides: {
+        Row: {
+          amount: number;
+          created_at: string;
+          created_by: string;
+          date: string;
+          household_id: string;
+          id: string;
+          person_id: string;
+        };
+        Insert: {
+          amount: number;
+          created_at?: string;
+          created_by: string;
+          date: string;
+          household_id: string;
+          id?: string;
+          person_id: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          created_by?: string;
+          date?: string;
+          household_id?: string;
+          id?: string;
+          person_id?: string;
+        };
+        Relationships: [];
+      };
       savings_goals: {
         Row: {
           cadence: string | null
@@ -2642,6 +2732,28 @@ export type Database = {
       };
       unredeem_goal_expense: {
         Args: { p_id: string };
+        Returns: undefined;
+      };
+      ride_person_save: {
+        Args: { p_archived?: boolean; p_id: string | null; p_name: string; p_rate: number };
+        Returns: string;
+      };
+      ride_toggle: {
+        Args: { p_date: string; p_person_id: string };
+        Returns: boolean;
+      };
+      ride_pay: {
+        Args: {
+          p_account_id: string;
+          p_amount: number;
+          p_category_id: string;
+          p_date: string;
+          p_person_id: string;
+        };
+        Returns: string;
+      };
+      ride_payment_delete: {
+        Args: { p_payment_id: string };
         Returns: undefined;
       };
       provision_restart: {
