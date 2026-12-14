@@ -57,7 +57,7 @@ export function PurchaseDialog(props: Props) {
           Registrar compra · {formatUSD(total)}
         </button>
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Compra en {props.name}</DialogTitle>
           <DialogDescription>

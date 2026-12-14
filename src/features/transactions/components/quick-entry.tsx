@@ -31,10 +31,10 @@ export function QuickEntry({ options }: Props) {
       <DialogContent
         ref={content}
         aria-describedby={undefined}
-        className="max-h-[calc(100dvh-2rem)] max-w-[calc(100%-1rem)] overflow-y-auto overscroll-contain p-5 sm:max-w-md"
+        className="max-w-[calc(100%-1rem)] p-5 sm:max-w-md"
         onOpenAutoFocus={(event) => {
           const target = content.current?.querySelector<HTMLInputElement>('input[name="amount"]');
-          if (target) {
+          if (target && window.matchMedia("(pointer: fine)").matches) {
             event.preventDefault();
             target.focus({ preventScroll: true });
           }

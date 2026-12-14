@@ -136,7 +136,7 @@ type LoanPurchaseReference = {
   loan_id: string; purchase_id: string; household_id: string; amount: number; closes_on: string | null;
 };
 
-type PurchasePlan = { id: string; household_id: string; track_id: string; account_id: string; planned_on: string; amount: number };
+type PurchasePlan = { id: string; household_id: string; track_id: string; account_id: string; planned_on: string; amount: number; fixed: boolean };
 
 type IncomeProvisionRule = { goal_id: string; household_id: string; income_rule_id: string | null; starts_on: string; calculation: "fixed" | "percent" | "target"; value: number; automatic: boolean; priority: number; frequency: import("@/features/finance/recurrence").RecurrenceFrequency | null; next_date: string | null };
 type IncomeProvisionEntry = { id: string; household_id: string; goal_id: string; income_id: string | null; scheduled_on: string; requested: number; applied: number; pending: number };
@@ -169,6 +169,10 @@ type Overrides = {
 
   project_staged_purchase_plans: { Args: Record<never, never>; Returns: import("./database.generated").Json };
   staged_purchase_due_on: { Args: { p_track_id: string }; Returns: string | null };
+  save_staged_purchase_schedule_with_mode: {
+    Args: { p_track_id: string; p_account_id: string; p_installments: { id: string; date: string; amount: number }[]; p_fixed: boolean | null };
+    Returns: undefined;
+  };
   save_staged_purchase_schedule: {
     Args: { p_track_id: string; p_account_id: string; p_installments: { id: string; date: string; amount: number }[] };
     Returns: undefined;

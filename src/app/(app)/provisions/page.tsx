@@ -70,7 +70,7 @@ export default async function ProvisionsPage() {
               <DialogTrigger id="new-provision" className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium">
                 <Plus className="size-4" aria-hidden /> Nueva provisión
               </DialogTrigger>
-              <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
+              <DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-md">
                 <DialogTitle>Nueva provisión</DialogTitle>
                 <GoalForm fixedType="provision" accounts={data.accounts} today={data.today} />
               </DialogContent>
@@ -163,14 +163,14 @@ export default async function ProvisionsPage() {
                   <div className="flex flex-wrap gap-2">
                     <Dialog>
                       <DialogTrigger className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm"><ArrowDownToLine className="size-4" aria-hidden /> Apartar o retirar</DialogTrigger>
-                      <DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogTitle>{fund.name}</DialogTitle>
+                      <DialogContent className="max-h-[85svh] overflow-y-auto"><DialogTitle>{fund.name}</DialogTitle>
                         <GoalOperationForm goal={fund} accounts={data.accounts} today={data.today} />
                       </DialogContent>
                     </Dialog>
                     {fund.balance > 0 && (
                       <Dialog>
                         <DialogTrigger className="rounded-lg border px-3 py-2 text-sm">Cargar gasto</DialogTrigger>
-                        <DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogTitle>Cargar gasto · {fund.name}</DialogTitle>
+                        <DialogContent className="max-h-[85svh] overflow-y-auto"><DialogTitle>Cargar gasto · {fund.name}</DialogTitle>
                           <RedeemExpenseForm goal={fund} expenses={data.expenses} exclude={data.goalExpenses.map((expense) => expense.expenseId)} />
                         </DialogContent>
                       </Dialog>

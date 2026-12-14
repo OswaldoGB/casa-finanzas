@@ -35,10 +35,27 @@ describe("estado de cuenta por persona", () => {
     expect(report.entries.map(({ id }) => id)).toEqual(["6", "3", "4"]);
   });
   it("aplica lo incobrable en su fecha y conserva separadas ambas direcciones", () => {
-    const report = summarizeStatement([...lines].reverse(), null, "2026-12-01");
+    const report = summarizeStatement([...lines].reverse(), null, "2026-12-01", true);
     expect(report.closing).toEqual({ lent: 0, borrowed: 2500 });
     expect(report.entries.find(({ kind }) => kind === "writeOff")?.amount).toBe(
       1.35,
     );
+  });
+  it("incluye solo préstamos con saldo vigente al corte, incluso si se pagaron después", () => {
+    const paidLoan = [
+      { ...line("8", "2026-10-10", 25, "principal"), loanId: "paid" },
+      { ...line("9", "2026-11-10", 25, "repayment"), loanId: "paid" },
+    ];
+    const history = [...lines, ...paidLoan];
+    const beforePayment = summarizeStatement(history, null, "2026-11-09");
+    expect(beforePayment.entries.some(({ loanId }) => loanId === "paid")).toBe(true);
+
+    const atClose = summarizeStatement(history, "2026-11-01", "2026-11-20");
+    expect(atClose.opening).toEqual({ lent: 0, borrowed: 0 });
+    expect(atClose.closing).toEqual({ lent: 0, borrowed: 3500 });
+    expect(atClose.entries.map(({ id }) => id)).toEqual(["6"]);
+    const fullHistory = summarizeStatement(history, "2026-11-01", "2026-11-20", true);
+    expect(fullHistory.closing).toEqual(atClose.closing);
+    expect(fullHistory.entries.some(({ id }) => id === "9")).toBe(true);
   });
 });

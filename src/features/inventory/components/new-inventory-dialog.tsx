@@ -20,6 +20,6 @@ export function NewInventoryDialog({ transactions }: { transactions: Transaction
   }, []);
   return <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild><button id="new-inventory" className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium">Nuevo artículo</button></DialogTrigger>
-    <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"><DialogTitle>Nuevo artículo</DialogTitle><DialogDescription>Registra lo que tienes y cómo está organizado.</DialogDescription><InventoryForm transactions={transactions} onSuccess={close}/></DialogContent>
+    <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg"><DialogTitle>Nuevo artículo</DialogTitle><DialogDescription>Registra lo que tienes y cómo está organizado.</DialogDescription><InventoryForm transactions={transactions} onSuccess={close}/></DialogContent>
   </Dialog>;
 }

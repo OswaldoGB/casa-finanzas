@@ -25,7 +25,7 @@ export type TrackedPurchase = {
   assignedClose: string | null;
   due: { date: string; bank: boolean; close: string; settled: boolean };
   applied: { paymentId: string; amount: number }[];
-  plans: { id: string; account_id: string; planned_on: string; amount: number }[];
+  plans: { id: string; account_id: string; planned_on: string; amount: number; fixed: boolean }[];
 };
 export type PurchaseOption = { id: string; description: string; date: string; amount: number };
 export type CardPaymentSummary = {
@@ -60,7 +60,7 @@ export async function getPurchasePaymentOptions(cardId: string, transactionId: s
     track && supabase.from("card_purchase_track_payments")
       .select("card_payment_id,amount").eq("track_id", track.id),
     track?.staged && supabase.from("staged_purchase_plans")
-      .select("id,planned_on,amount,account_id").eq("track_id", track.id)
+      .select("id,planned_on,amount,account_id,fixed").eq("track_id", track.id)
       .order("planned_on"),
     track?.staged && supabase.rpc("staged_purchase_due_on", { p_track_id: track.id }),
   ]);
@@ -427,7 +427,7 @@ export async function getAccount(id: string) {
           : Promise.resolve({ data: [], error: null }),
         tracks.data.some((track) => track.staged)
           ? supabase.from("staged_purchase_plans")
-              .select("id,track_id,account_id,planned_on,amount")
+              .select("id,track_id,account_id,planned_on,amount,fixed")
               .in("track_id", tracks.data.filter((track) => track.staged).map((track) => track.id))
               .order("planned_on")
           : Promise.resolve({ data: [], error: null }),

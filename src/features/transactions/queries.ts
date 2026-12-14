@@ -130,18 +130,24 @@ export async function getTransactions(filters: Filters = {}, page = 1) {
   const transactions = data.slice(0, transactionsPageSize);
   // Préstamos y abonos: descripción armada con la persona, la fecha y los ítems.
   const loanIds = [...new Set(transactions.flatMap((t) => (t.loan_id ? [t.loan_id] : [])))];
-  const [loans, loanItems] = loanIds.length
-    ? await Promise.all([
+  const expenseIds = transactions.filter((item) => item.type === "expense" && item.status === "posted").map((item) => item.id);
+  const [[loans, loanItems], staged] = await Promise.all([
+    loanIds.length ? Promise.all([
         supabase.from("loans").select("id,debtor,direction,date,notes").in("id", loanIds),
         supabase.from("loan_purchase_items").select("loan_id,name,quantity").in("loan_id", loanIds),
-      ])
-    : [{ data: [] }, { data: [] }];
+      ]) : [{ data: [] }, { data: [] }],
+    expenseIds.length
+      ? supabase.from("card_purchase_tracks").select("transaction_id").eq("staged", true).in("transaction_id", expenseIds)
+      : { data: [] },
+  ]);
+  const stagedIds = new Set((staged.data ?? []).map((row) => row.transaction_id));
   const loanById = new Map((loans.data ?? []).map((l) => [l.id, l]));
   return {
     transactions: transactions.map((t) => {
       const loan = t.loan_id ? loanById.get(t.loan_id) : undefined;
       return {
         ...t,
+        isStaged: stagedIds.has(t.id),
         display: loan
           ? loanLabel(
               t.type,

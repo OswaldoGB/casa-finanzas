@@ -74,7 +74,7 @@ export default {
     },
     {
       title: "Dejar una compra de tarjeta staged",
-      text: "Abre el detalle de un gasto con tarjeta y toca **Abonar a esta compra**. Activa el seguimiento si aún no lo hiciste. En **Programar abono**, elige el importe, cuántos abonos quieres y la fecha del primero. El calendario termina como máximo en la fecha de pago del corte. En Inicio, cada pago confirmado afecta el patrimonio y el saldo impago se incluye al vencimiento.",
+      text: "Las compras en seguimiento llevan el distintivo **Staged**. En su detalle, toca **Abonar a esta compra → Programar abono** y elige el importe, cuántos abonos quieres y la primera fecha. Activa **Fijar débito al patrimonio** para que cada importe se refleje en Inicio en su fecha. Confirma el pago real cuando lo hagas para actualizar la tarjeta y la cuenta de origen.",
     },
   ],
 } satisfies Manual;

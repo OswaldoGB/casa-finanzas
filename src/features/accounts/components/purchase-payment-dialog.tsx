@@ -11,6 +11,7 @@ import { formatUSD } from "@/lib/format";
 import { applyExistingPurchasePayment, confirmStagedPurchasePlan, payTrackedPurchase, saveStagedPurchasePlan, setPurchaseStaged } from "../card-actions";
 import { purchasePaymentBalance } from "../purchase-payment-balance";
 import { stagedSchedule } from "../staged-schedule";
+import { FixedStagedPaymentField } from "./fixed-staged-payment-field";
 import type { getPurchasePaymentOptions } from "../queries";
 
 type Options = NonNullable<Awaited<ReturnType<typeof getPurchasePaymentOptions>>>;
@@ -130,9 +131,10 @@ export function PurchasePaymentDialog({
                     </label>
                   </>
                 )}
+                {planning && <FixedStagedPaymentField />}
                 <p className="text-muted-foreground text-xs">
                   {planning
-                    ? "Los abonos confirmados afectan el patrimonio. Al vencimiento se incluye el saldo que siga pendiente."
+                    ? "Al vencimiento del corte se incluye el saldo que siga pendiente."
                     : applying
                       ? "Se vincula un pago existente sin crear otro movimiento."
                       : "Crea un pago de tarjeta desde la cuenta elegida."}
@@ -156,7 +158,7 @@ export function PurchasePaymentDialog({
             <ul className="divide-y">
               {plans.map((plan) => (
                 <li key={plan.id} className="space-y-2 py-3">
-                  <p>{plan.planned_on} · {formatUSD(plan.amount)} · {accounts.find((account) => account.id === plan.account_id)?.name ?? "Cuenta de origen"}</p>
+                  <p>{plan.planned_on} · {formatUSD(plan.amount)} · {accounts.find((account) => account.id === plan.account_id)?.name ?? "Cuenta de origen"}{plan.fixed && " · Débito fijo"}</p>
                   {Number(plan.amount) <= remaining && purchase.date <= today && (
                     <ActionForm action={confirmStagedPurchasePlan} label="Confirmar pago real" onSuccess={finish}>
                       <input type="hidden" name="card_id" value={cardId} />

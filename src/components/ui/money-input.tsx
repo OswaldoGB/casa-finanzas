@@ -104,7 +104,7 @@ export function MoneyInput({
           </button>
         </DialogTrigger>
         <DialogContent
-          className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-5 sm:max-w-sm"
+          className="rounded-2xl p-5 sm:max-w-sm"
           onOpenAutoFocus={(event) => {
             if (window.matchMedia("(pointer: coarse)").matches) {
               event.preventDefault();
@@ -116,12 +116,15 @@ export function MoneyInput({
                 expressionRef.current?.closest(
                   '[role="dialog"]',
                 ) as HTMLElement | null
-              )?.focus();
+              )?.focus({ preventScroll: true });
             }
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            inputRef.current?.focus();
+            const target = window.matchMedia("(pointer: coarse)").matches
+              ? triggerRef.current
+              : inputRef.current;
+            target?.focus({ preventScroll: true });
           }}
         >
           <DialogHeader>

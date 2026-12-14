@@ -301,6 +301,7 @@ export default async function TransactionsPage({
                           <Link
                             href={`/transactions/${item.id}`}
                             prefetch={false}
+                            scroll={false}
                             className="block truncate text-sm font-medium hover:underline"
                           >
                             {item.display ||
@@ -313,6 +314,9 @@ export default async function TransactionsPage({
                             >
                               {label[item.type]}
                             </span>
+                            {item.isStaged && (
+                              <span className="bg-primary/15 text-primary rounded-full px-1.5 py-0.5 font-medium">Staged</span>
+                            )}
                             {category && (
                               <span className="flex items-center gap-1.5">
                                 <CategoryIcon

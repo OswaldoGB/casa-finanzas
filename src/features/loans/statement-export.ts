@@ -59,13 +59,15 @@ export function renderStatement(
       19,
       "#425167",
     );
+    y = 178;
+    write(report.includeClosed ? "Historial completo" : "Préstamos con saldo al corte", 16, "#425167");
     y = height - 56;
     write(
       `Calculado con los registros actuales · Página ${pages.length}`,
       16,
       "#535b70",
     );
-    y = 198;
+    y = 219;
     if (pages.length > 1) tableHeader();
   }
 

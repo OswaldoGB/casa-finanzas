@@ -11,6 +11,7 @@ import {
   setPurchaseStaged,
 } from "../card-actions";
 import type { TrackedPurchase, CardPaymentSummary } from "../queries";
+import { FixedStagedPaymentField } from "./fixed-staged-payment-field";
 
 const input =
   "border-input bg-background w-full rounded-lg border px-3 py-2 text-sm";
@@ -212,7 +213,7 @@ export function StagedPurchaseControls({
                 <p className="font-medium">
                   {plan.planned_on} · {formatUSD(plan.amount)} ·{" "}
                   {sources.find((a) => a.id === plan.account_id)?.name ??
-                    "Cuenta de origen"}
+                    "Cuenta de origen"}{plan.fixed && " · Débito fijo"}
                 </p>
                 {canTransact && (
                   <>
@@ -253,6 +254,7 @@ export function StagedPurchaseControls({
                         <input type="hidden" name="track_id" value={track.id} />
                         <input type="hidden" name="card_id" value={cardId} />
                         {fields(plan)}
+                        <FixedStagedPaymentField fixed={plan.fixed} />
                       </ActionForm>
                     </details>
                     <ActionForm
@@ -285,6 +287,7 @@ export function StagedPurchaseControls({
             <input type="hidden" name="track_id" value={track.id} />
             <input type="hidden" name="card_id" value={cardId} />
             {fields()}
+            <FixedStagedPaymentField />
           </ActionForm>
         </details>
       )}

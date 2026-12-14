@@ -10,15 +10,17 @@ export async function getPersonStatement(input: {
   person: string;
   from: string | null;
   to: string;
+  includeClosed?: boolean;
 }) {
   const { supabase, profile, permissions } = await requireModule("loans");
   if (!canAccess(profile.role, permissions, "transactions", "view"))
     throw new Error("Se requiere acceso a Movimientos.");
-  const { person, from, to } = z
+  const { person, from, to, includeClosed } = z
     .object({
       person: z.string().uuid(),
       from: z.string().date().nullable(),
       to: z.string().date(),
+      includeClosed: z.boolean().default(false),
     })
     .refine((row) => !row.from || row.from <= row.to)
     .parse(input);
@@ -139,6 +141,7 @@ export async function getPersonStatement(input: {
     name: personResult.data.name,
     from,
     to,
-    ...summarizeStatement(lines, from, to),
+    includeClosed,
+    ...summarizeStatement(lines, from, to, includeClosed),
   };
 }

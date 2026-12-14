@@ -65,7 +65,7 @@ export function LoanRepaymentHistory({
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
-        className="max-h-[85dvh] overflow-y-auto sm:max-w-xl"
+        className="max-h-[85svh] overflow-y-auto sm:max-w-xl"
       >
         <DialogHeader>
           <DialogTitle className="pr-8">Abonos · {name}</DialogTitle>

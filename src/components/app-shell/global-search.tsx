@@ -116,6 +116,11 @@ export function GlobalSearch({
         <DialogContent
           className="top-[15%] translate-y-0 gap-0 p-1 sm:max-w-lg"
           showCloseButton={false}
+          onOpenAutoFocus={(event) => {
+            if (!window.matchMedia("(pointer: fine)").matches || !(event.target instanceof HTMLElement)) return;
+            event.preventDefault();
+            event.target.querySelector("input")?.focus({ preventScroll: true });
+          }}
         >
           <DialogTitle className="sr-only">
             Buscar en Casa & Finanzas

@@ -68,7 +68,7 @@ export default {
       text: "Toca **Ver abonos** para consultar fecha, cuenta, importe, quién lo registró y el desglose por ítem, si existe. En **Por persona**, abre la ficha y despliega **Saldados e incobrables** si buscas un préstamo cerrado.",
       tips: [
         "Al crear un préstamo puedes vincular compras con ítems y elegir cantidades. Se registra como ya incluido en el saldo.",
-        "En **Por persona → Estado de cuenta**, elige el cierre o un rango y toca **Ver estado**. Descarga el PDF completo o cada página como PNG. Puedes incluir cuentas y notas si quieres compartirlas.",
+        "En **Por persona → Estado de cuenta**, elige el cierre o un rango y toca **Ver estado**. Por defecto se muestran los préstamos con saldo al cierre. Marca **Incluir préstamos saldados e incobrables** para ver el historial completo. Descarga el PDF o cada página como PNG.",
       ],
     },
     {

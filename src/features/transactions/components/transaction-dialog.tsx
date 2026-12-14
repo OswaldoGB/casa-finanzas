@@ -97,7 +97,7 @@ export function TransactionDialog({
             heading.current?.focus({ preventScroll: true });
           }
         }}
-        className="max-h-[calc(100dvh-2rem)] max-w-[calc(100%-1rem)] overflow-y-auto overscroll-contain p-5 sm:max-w-xl"
+        className="max-w-[calc(100%-1rem)] p-5 sm:max-w-xl"
       >
         <DialogHeader>
           <DialogTitle ref={heading} tabIndex={-1} className="outline-none">

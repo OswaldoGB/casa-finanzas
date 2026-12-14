@@ -19,6 +19,7 @@ export function summarizeStatement(
   lines: StatementLine[],
   from: string | null,
   to: string,
+  includeClosed = false,
 ) {
   const ordered = lines
     .filter((line) => line.date <= to)
@@ -31,14 +32,15 @@ export function summarizeStatement(
     );
   const balances = new Map<
     string,
-    { direction: StatementDirection; cents: number }
+    { direction: StatementDirection; cents: number; opening: number }
   >();
   const opening = { lent: 0, borrowed: 0 };
   const closing = { lent: 0, borrowed: 0 };
   const entries: StatementLine[] = [];
 
   for (const line of ordered) {
-    const before = balances.get(line.loanId)?.cents ?? 0;
+    const balance = balances.get(line.loanId);
+    const before = balance?.cents ?? 0;
     const cents = decimalToCents(line.amount);
     const delta =
       line.kind === "principal"
@@ -50,14 +52,24 @@ export function summarizeStatement(
     balances.set(line.loanId, {
       direction: line.direction,
       cents: before + applied,
+      opening: (balance?.opening ?? 0) + (from && line.date < from ? applied : 0),
     });
-    closing[line.direction] += applied;
-    if (from && line.date < from) opening[line.direction] += applied;
-    else
+    if (!from || line.date >= from)
       entries.push({
         ...line,
         amount: line.kind === "writeOff" ? -applied / 100 : line.amount,
       });
   }
-  return { opening, closing, entries };
+  for (const balance of balances.values()) {
+    if (!includeClosed && balance.cents === 0) continue;
+    opening[balance.direction] += balance.opening;
+    closing[balance.direction] += balance.cents;
+  }
+  return {
+    opening,
+    closing,
+    entries: includeClosed
+      ? entries
+      : entries.filter((line) => (balances.get(line.loanId)?.cents ?? 0) > 0),
+  };
 }

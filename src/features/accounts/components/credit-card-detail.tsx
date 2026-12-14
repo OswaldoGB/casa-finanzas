@@ -778,7 +778,7 @@ export function CreditCardDetail(props: Props) {
           if (!open) setModal(null);
         }}
       >
-        <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[calc(100%-1rem)] overflow-y-auto p-5 sm:max-w-xl">
+        <DialogContent className="max-h-[calc(100svh-2rem)] max-w-[calc(100%-1rem)] overflow-y-auto p-5 sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>
               {modal?.type === "statement"

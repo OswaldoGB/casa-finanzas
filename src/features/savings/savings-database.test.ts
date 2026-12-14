@@ -786,6 +786,13 @@ it("mantiene el gasto staged original y concilia el abono programado y un pago a
       ]),
     ]);
     expect(await staged()).toBe(50);
+    await db.query("select save_staged_purchase_schedule_with_mode($1,$2,$3,true)", [
+      track, cash, JSON.stringify([{ id, date: "2026-12-04", amount: 20 }]),
+    ]);
+    expect(await staged("2026-12-03")).toBe(50);
+    expect(await staged("2026-12-04")).toBe(30);
+    expect((await db.query("select balance::text from account_balances() where account_id=$1", [cash])).rows)
+      .toEqual([{ balance: "100.00" }]);
     await db.query("select confirm_staged_purchase_plan($1,'2026-12-04')", [id]);
     await db.query("select confirm_staged_purchase_plan($1,'2026-12-04')", [id]);
     expect(await staged()).toBe(30);

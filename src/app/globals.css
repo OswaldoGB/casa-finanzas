@@ -26,8 +26,8 @@ html {
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --motion-overlay-in: 320ms;
-  --motion-overlay-out: 185ms;
+  --motion-overlay-in: 220ms;
+  --motion-overlay-out: 150ms;
 }
 
 ::view-transition {
@@ -54,7 +54,7 @@ html {
     animation: cozy-dialog-out var(--motion-overlay-out) var(--ease-in) both;
   }
   :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"])[data-state="open"] {
-    animation: cozy-fade-in 190ms var(--ease-out) both;
+    animation: cozy-fade-in var(--motion-overlay-in) var(--ease-out) both;
   }
   :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"])[data-state="closed"] {
     animation: cozy-fade-out var(--motion-overlay-out) var(--ease-in) both;
@@ -64,8 +64,8 @@ html {
   [data-slot="sheet-content"][data-side="right"] { --sheet-from-x: 56px; }
   [data-slot="sheet-content"][data-side="bottom"] { --sheet-from-y: 48px; }
   [data-slot="sheet-content"][data-side="top"] { --sheet-from-y: -48px; }
-  [data-slot="sheet-content"][data-state="open"] { animation: cozy-sheet-in 310ms var(--ease-out) both; }
-  [data-slot="sheet-content"][data-state="closed"] { animation: cozy-sheet-out 155ms var(--ease-in) both; }
+  [data-slot="sheet-content"][data-state="open"] { animation: cozy-sheet-in var(--motion-overlay-in) var(--ease-out) both; }
+  [data-slot="sheet-content"][data-state="closed"] { animation: cozy-sheet-out var(--motion-overlay-out) var(--ease-in) both; }
   [data-slot="popover-content"][data-state="open"] { animation: cozy-fade-in 145ms var(--ease-out) both; }
   [data-slot="popover-content"][data-state="closed"] { animation: cozy-fade-out 105ms var(--ease-in) both; }
 

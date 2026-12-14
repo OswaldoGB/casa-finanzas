@@ -22,6 +22,7 @@ export function PersonStatementDialog({
 }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState(today);
+  const [includeClosed, setIncludeClosed] = useState(false);
   const [report, setReport] = useState<PersonStatement>();
   const [pending, start] = useTransition();
   const [exporting, setExporting] = useState(false);
@@ -29,7 +30,7 @@ export function PersonStatementDialog({
   const [page, setPage] = useState(0);
   const [pageCount, setPageCount] = useState(1);
   const current =
-    report && report.from === (from || null) && report.to === to
+    report && report.from === (from || null) && report.to === to && report.includeClosed === includeClosed
       ? report
       : undefined;
 
@@ -69,7 +70,7 @@ export function PersonStatementDialog({
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
-        className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl"
+        className="max-h-[85svh] overflow-y-auto sm:max-w-2xl"
       >
         <DialogHeader>
           <DialogTitle>Estado de cuenta por persona</DialogTitle>
@@ -84,7 +85,7 @@ export function PersonStatementDialog({
             start(async () => {
               try {
                 setReport(
-                  await getPersonStatement({ person, from: from || null, to }),
+                  await getPersonStatement({ person, from: from || null, to, includeClosed }),
                 );
               } catch {
                 toast.error("No se pudo cargar el estado de cuenta.");
@@ -119,6 +120,10 @@ export function PersonStatementDialog({
           >
             {pending ? "Calculando…" : "Ver estado"}
           </button>
+          <label className="flex w-full items-center gap-2 text-sm">
+            <input type="checkbox" checked={includeClosed} onChange={(event) => setIncludeClosed(event.target.checked)} />
+            Incluir préstamos saldados e incobrables
+          </label>
         </form>
         {current && (
           <section className="space-y-4">
@@ -139,6 +144,7 @@ export function PersonStatementDialog({
                 <p className="text-[10px] font-semibold tracking-widest text-slate-600 uppercase">Casa &amp; Finanzas · Estado de cuenta</p>
                 <h3 className="mt-1 break-words text-xl font-semibold">{current.name}</h3>
                 <p className="text-xs text-slate-600">{current.from ? `${current.from} al ${current.to}` : `Al cierre del ${current.to}`} · USD</p>
+                <p className="text-xs text-slate-600">{current.includeClosed ? "Historial completo" : "Préstamos con saldo al corte"}</p>
               </header>
               <dl className="grid grid-cols-2 gap-3 border-b border-slate-200 py-2.5 text-xs tabular-nums">
                 <div><dt className="text-slate-600">Saldo por cobrar</dt><dd className="text-base font-semibold">{formatUSD(current.closing.lent / 100)}</dd></div>
