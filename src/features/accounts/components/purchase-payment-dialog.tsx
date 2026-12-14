@@ -11,7 +11,7 @@ import { formatUSD } from "@/lib/format";
 import { applyExistingPurchasePayment, confirmStagedPurchasePlan, payTrackedPurchase, saveStagedPurchasePlan, setPurchaseStaged } from "../card-actions";
 import { purchasePaymentBalance } from "../purchase-payment-balance";
 import { stagedSchedule } from "../staged-schedule";
-import { AutomaticStagedPaymentField } from "./automatic-staged-payment-field";
+import { FixedStagedPaymentField } from "./fixed-staged-payment-field";
 import type { getPurchasePaymentOptions } from "../queries";
 
 type Options = NonNullable<Awaited<ReturnType<typeof getPurchasePaymentOptions>>>;
@@ -135,7 +135,7 @@ export function PurchasePaymentDialog({
                     </label>
                   </>
                 )}
-                {planning && <AutomaticStagedPaymentField accounts={accounts} />}
+                {planning && <FixedStagedPaymentField />}
                 <p className="text-muted-foreground text-xs">
                   {planning
                     ? "Al vencimiento del corte se incluye el saldo que siga pendiente."
@@ -162,8 +162,7 @@ export function PurchasePaymentDialog({
             <ul className="divide-y">
               {plans.map((plan) => (
                 <li key={plan.id} className="space-y-2 py-3">
-                  <p>{plan.planned_on} · {formatUSD(plan.amount)} · {accounts.find((account) => account.id === plan.account_id)?.name ?? "Cuenta de origen"}{plan.automatic_by ? " · Registro automático" : plan.fixed ? " · Débito al patrimonio" : ""}</p>
-                  {plan.automatic_error && <p role="status" className="text-warning text-sm">{plan.automatic_error}</p>}
+                  <p>{plan.planned_on} · {formatUSD(plan.amount)} · {accounts.find((account) => account.id === plan.account_id)?.name ?? "Cuenta de origen"}{plan.fixed ? " · Débito al patrimonio" : ""}</p>
                   {plan.automatic_transfer_id && <p className="text-muted-foreground text-sm">Transferencia registrada. Confirma el pago de la tarjeta cuando lo hagas desde la cuenta de destino.</p>}
                   {!plan.automatic_transfer_id && <div className="flex flex-wrap items-start gap-2">
                     <Button type="button" size="sm" variant="outline" aria-expanded={editingPlan === plan.id}
@@ -208,7 +207,7 @@ export function PurchasePaymentDialog({
                           {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
                         </select>
                       </label>
-                      <AutomaticStagedPaymentField accounts={accounts} destination={plan.automatic_to} />
+                      <FixedStagedPaymentField fixed={plan.fixed} />
                     </ActionForm>
                   )}
                   {editingPlan !== plan.id && Number(plan.amount) <= remaining && purchase.date <= today && (

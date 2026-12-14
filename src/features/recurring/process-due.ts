@@ -25,12 +25,7 @@ export async function processRecurringForHousehold(
     p_today: today,
   });
   if (provisions.error) throw provisions.error;
-  const payments = await admin.rpc("process_automatic_staged_payments", {
-    p_household: householdId,
-    p_today: today,
-  });
-  if (payments.error) throw payments.error;
-  return (recurring.data ?? 0) + (payments.data ?? 0);
+  return recurring.data ?? 0;
 }
 
 export async function processAllDueRecurring(now = new Date()) {

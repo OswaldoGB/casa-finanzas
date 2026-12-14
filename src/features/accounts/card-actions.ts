@@ -288,9 +288,6 @@ export async function saveStagedPurchasePlan(_: FormState, form: FormData): Prom
     return { error: "Revisa la fecha, el monto y la cuenta." };
   const count = Number(form.get("installments") ?? 1);
   if (!remove) {
-    const destination = accountIdSchema.safeParse(form.get("automatic_to"));
-    if (form.get("automatic") === "1" && !destination.success)
-      return { error: "Elige la cuenta de destino para la transferencia." };
     let installments = [{ id: id.data, date: date.data!, amount: Number(amount) }];
     if (count !== 1) {
       const { data: dueOn, error: deadlineError } = await supabase.rpc("staged_purchase_due_on", { p_track_id: track.data });
@@ -300,11 +297,11 @@ export async function saveStagedPurchasePlan(_: FormState, form: FormData): Prom
       if (schedule.length < 2) return { error: "Revisa que cada abono tenga una fecha válida dentro del corte y que el importe permita repartirlo." };
       installments = schedule.map((installment) => ({ id: crypto.randomUUID(), ...installment }));
     }
-    const { error } = await supabase.rpc("save_staged_purchase_schedule_automatic", {
+    const { error } = await supabase.rpc("save_staged_purchase_schedule_with_mode", {
       p_track_id: track.data,
       p_account_id: account.data!,
       p_installments: installments,
-      p_destination: form.get("automatic") === "1" ? destination.data! : null,
+      p_fixed: form.has("fixed") ? form.get("fixed") === "1" : null,
     });
     if (error) return { error: error.message };
     refresh(card.data);

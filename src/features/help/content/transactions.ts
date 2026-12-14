@@ -74,7 +74,7 @@ export default {
     },
     {
       title: "Dejar una compra de tarjeta staged",
-      text: "En una compra **Staged**, toca **Abonar a esta compra → Programar abono**. Elige el importe, las fechas y la cuenta de origen. Si activas **Registrar transferencia automáticamente**, la app propone Multimoney cuando la encuentra, registra la transferencia en la fecha prevista y te avisa en la bandeja para que la hagas en tu banco. Confirma el pago real de la tarjeta desde la cuenta de destino cuando lo hagas.",
+      text: "En una compra **Staged**, toca **Abonar a esta compra → Programar abono**. Elige el importe, las fechas y la cuenta de origen. Con **Descontar del patrimonio en la fecha prevista**, cada cuota afecta el patrimonio de Inicio en su fecha. Los saldos y la deuda de la tarjeta se actualizan al confirmar el pago real.",
     },
   ],
 } satisfies Manual;

@@ -766,7 +766,7 @@ it("mantiene el gasto staged original y concilia el abono programado y un pago a
     expect(await staged()).toBe(50);
     const id = "00000000-0000-4000-8000-000000000081";
     const second = "00000000-0000-4000-8000-000000000083";
-    await db.exec("savepoint automatic_transfer");
+    await db.exec("savepoint legacy_automatic_schedule");
     const { rows: [destination] } = await db.query<{ id: string }>(
       "insert into accounts(household_id,created_by,name,type) values ($1,$2,'Multimoney','savings') returning id",
       [home, user],
@@ -774,27 +774,19 @@ it("mantiene el gasto staged original y concilia el abono programado y un pago a
     await db.query("select save_staged_purchase_schedule_automatic($1,$2,$3,$4)", [
       track, cash, JSON.stringify([{ id, date: "2026-12-04", amount: 20 }]), destination.id,
     ]);
-    const runTransfers = async (date: string) => (await db.query<{ created: number }>(
-      "select process_automatic_staged_payments($1,$2) created", [home, date],
-    )).rows[0].created;
-    expect(await runTransfers("2026-12-03")).toBe(0);
-    await db.query("update accounts set opening_balance=0 where id=$1", [cash]);
-    expect(await runTransfers("2026-12-04")).toBe(0);
-    expect((await db.query("select automatic_error from staged_purchase_plans where id=$1", [id])).rows)
-      .toEqual([{ automatic_error: "Saldo insuficiente en la cuenta de origen" }]);
-    await db.query("update accounts set opening_balance=100 where id=$1", [cash]);
-    expect(await runTransfers("2026-12-04")).toBe(1);
-    expect(await runTransfers("2026-12-04")).toBe(0);
-    expect((await db.query("select account_id,destination_account_id,amount::text from transactions where id=(select automatic_transfer_id from staged_purchase_plans where id=$1)", [id])).rows)
-      .toEqual([{ account_id: cash, destination_account_id: destination.id, amount: "20.00" }]);
-    expect((await db.query("select message from user_notifications where condition_key=$1", [`staged-transfer:${id}`])).rows)
-      .toEqual([{ message: expect.stringContaining("Haz la transferencia real de $20.00") }]);
-    expect(await staged()).toBe(30);
-    await db.query("select confirm_staged_purchase_plan($1,'2026-12-05')", [id]);
-    expect(await staged()).toBe(30);
-    expect((await db.query("select account_id,destination_account_id from transactions where card_payment_id=$1", [id])).rows)
-      .toEqual([{ account_id: destination.id, destination_account_id: card }]);
-    await db.exec("rollback to savepoint automatic_transfer");
+    expect((await db.query("select process_automatic_staged_payments($1,'2026-12-04') created", [home])).rows)
+      .toEqual([{ created: 0 }]);
+    expect(await staged("2026-12-03")).toBe(50);
+    expect(await staged("2026-12-04")).toBe(30);
+    expect((await db.query("select account_id, balance::text from account_balances() where account_id in ($1,$2,$3)", [cash, card, destination.id])).rows)
+      .toEqual(expect.arrayContaining([
+        { account_id: cash, balance: "100.00" },
+        { account_id: card, balance: "50.00" },
+        { account_id: destination.id, balance: "0.00" },
+      ]));
+    expect((await db.query("select id from transactions where account_id=$1 and type='transfer'", [cash])).rows)
+      .toEqual([]);
+    await db.exec("rollback to savepoint legacy_automatic_schedule");
     await db.exec("savepoint oversized_schedule");
     await expect(db.query("select save_staged_purchase_schedule($1,$2,$3)", [
       track, cash, JSON.stringify([
