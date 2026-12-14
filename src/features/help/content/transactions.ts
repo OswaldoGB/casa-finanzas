@@ -74,7 +74,7 @@ export default {
     },
     {
       title: "Dejar una compra de tarjeta staged",
-      text: "Las compras en seguimiento llevan el distintivo **Staged**. En su detalle, toca **Abonar a esta compra → Programar abono**. Elige el importe y cuántos abonos quieres. Puedes ajustar cada fecha sugerida antes de guardar el calendario, hasta el vencimiento del corte. Activa **Fijar débito al patrimonio** para que cada importe se refleje en Inicio en su fecha. En **Abonos programados** puedes editar o eliminar cada abono pendiente. Confirma el pago real cuando lo hagas para actualizar la tarjeta y la cuenta de origen.",
+      text: "En una compra **Staged**, toca **Abonar a esta compra → Programar abono**. Elige el importe, las fechas y la cuenta de origen. Si activas **Registrar transferencia automáticamente**, la app propone Multimoney cuando la encuentra, registra la transferencia en la fecha prevista y te avisa en la bandeja para que la hagas en tu banco. Confirma el pago real de la tarjeta desde la cuenta de destino cuando lo hagas.",
     },
   ],
 } satisfies Manual;

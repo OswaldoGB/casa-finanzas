@@ -11,7 +11,7 @@ import {
   setPurchaseStaged,
 } from "../card-actions";
 import type { TrackedPurchase, CardPaymentSummary } from "../queries";
-import { FixedStagedPaymentField } from "./fixed-staged-payment-field";
+import { AutomaticStagedPaymentField } from "./automatic-staged-payment-field";
 
 const input =
   "border-input bg-background w-full rounded-lg border px-3 py-2 text-sm";
@@ -213,8 +213,10 @@ export function StagedPurchaseControls({
                 <p className="font-medium">
                   {plan.planned_on} · {formatUSD(plan.amount)} ·{" "}
                   {sources.find((a) => a.id === plan.account_id)?.name ??
-                    "Cuenta de origen"}{plan.fixed && " · Débito fijo"}
+                    "Cuenta de origen"}{plan.automatic_by ? " · Registro automático" : plan.fixed ? " · Débito al patrimonio" : ""}
                 </p>
+                {plan.automatic_error && <p role="status" className="text-warning text-sm">{plan.automatic_error}</p>}
+                {plan.automatic_transfer_id && <p className="text-muted-foreground">Transferencia registrada. Confirma el pago real desde la cuenta de destino.</p>}
                 {canTransact && (
                   <>
                     {plan.amount <= remaining && (
@@ -241,7 +243,7 @@ export function StagedPurchaseControls({
                         </label>
                       </ActionForm>
                     )}
-                    <details>
+                    {!plan.automatic_transfer_id && <><details>
                       <summary className="text-primary cursor-pointer">
                         Editar fecha o importe
                       </summary>
@@ -254,7 +256,7 @@ export function StagedPurchaseControls({
                         <input type="hidden" name="track_id" value={track.id} />
                         <input type="hidden" name="card_id" value={cardId} />
                         {fields(plan)}
-                        <FixedStagedPaymentField fixed={plan.fixed} />
+                        <AutomaticStagedPaymentField accounts={sources} destination={plan.automatic_to} />
                       </ActionForm>
                     </details>
                     <ActionForm
@@ -267,6 +269,7 @@ export function StagedPurchaseControls({
                       <input type="hidden" name="track_id" value={track.id} />
                       <input type="hidden" name="card_id" value={cardId} />
                     </ActionForm>
+                    </>}
                   </>
                 )}
               </li>
@@ -287,7 +290,7 @@ export function StagedPurchaseControls({
             <input type="hidden" name="track_id" value={track.id} />
             <input type="hidden" name="card_id" value={cardId} />
             {fields()}
-            <FixedStagedPaymentField />
+            <AutomaticStagedPaymentField accounts={sources} />
           </ActionForm>
         </details>
       )}

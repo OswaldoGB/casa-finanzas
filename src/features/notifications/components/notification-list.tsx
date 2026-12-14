@@ -63,10 +63,10 @@ export function NotificationList({
                 {!n.read_at ? " · Sin leer" : " · Leído"}
               </p>
               <Link
-                href={n.finance_card_id ? `/accounts/${n.finance_card_id}` : `/reminders/${n.reminder_id}`}
+                href={n.finance_transfer_id ? `/transactions/${n.finance_transfer_id}` : n.finance_card_id ? `/accounts/${n.finance_card_id}` : `/reminders/${n.reminder_id}`}
                 className="mt-2 block font-semibold break-words hover:underline"
               >
-                {n.finance_card_id ? "Revisar corte de tarjeta" : r?.title ?? "Recordatorio por revisar"}
+                {n.finance_transfer_id ? "Haz la transferencia bancaria" : n.finance_card_id ? "Revisar corte de tarjeta" : r?.title ?? "Recordatorio por revisar"}
               </Link>
               <p className="text-muted-foreground mt-1 text-sm">{n.message}</p>
               {n.finance_closes_on && (

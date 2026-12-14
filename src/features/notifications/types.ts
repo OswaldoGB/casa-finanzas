@@ -5,6 +5,7 @@ export type UserNotification = {
   user_id: string;
   reminder_id: string | null;
   finance_card_id: string | null;
+  finance_transfer_id: string | null;
   finance_closes_on: string | null;
   schedule_revision: number;
   condition_key: string;
