@@ -74,7 +74,7 @@ export default {
     },
     {
       title: "Dejar una compra de tarjeta staged",
-      text: "Las compras en seguimiento llevan el distintivo **Staged**. En su detalle, toca **Abonar a esta compra → Programar abono** y elige el importe, cuántos abonos quieres y la primera fecha. Activa **Fijar débito al patrimonio** para que cada importe se refleje en Inicio en su fecha. Confirma el pago real cuando lo hagas para actualizar la tarjeta y la cuenta de origen.",
+      text: "Las compras en seguimiento llevan el distintivo **Staged**. En su detalle, toca **Abonar a esta compra → Programar abono** y elige el importe, cuántos abonos quieres y la primera fecha. Activa **Fijar débito al patrimonio** para que cada importe se refleje en Inicio en su fecha. En **Abonos programados** puedes editar o eliminar cada abono pendiente. Confirma el pago real cuando lo hagas para actualizar la tarjeta y la cuenta de origen.",
     },
   ],
 } satisfies Manual;

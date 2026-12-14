@@ -34,6 +34,7 @@ export function PurchasePaymentDialog({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("pay");
+  const [editingPlan, setEditingPlan] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const { track, plans, paid, payments, dueOn } = options;
   const { remaining, unplanned } = purchasePaymentBalance(purchase.amount, paid, plans.map((plan) => plan.amount));
@@ -50,7 +51,10 @@ export function PurchasePaymentDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => {
+      setOpen(next);
+      if (!next) setEditingPlan(null);
+    }}>
       <DialogTrigger asChild>
         <Button type="button" onClick={() => setMode("pay")}>
           <Wallet aria-hidden />
@@ -159,7 +163,53 @@ export function PurchasePaymentDialog({
               {plans.map((plan) => (
                 <li key={plan.id} className="space-y-2 py-3">
                   <p>{plan.planned_on} · {formatUSD(plan.amount)} · {accounts.find((account) => account.id === plan.account_id)?.name ?? "Cuenta de origen"}{plan.fixed && " · Débito fijo"}</p>
-                  {Number(plan.amount) <= remaining && purchase.date <= today && (
+                  <div className="flex flex-wrap items-start gap-2">
+                    <Button type="button" size="sm" variant="outline" aria-expanded={editingPlan === plan.id}
+                      onClick={() => setEditingPlan(editingPlan === plan.id ? null : plan.id)}>
+                      {editingPlan === plan.id ? "Cancelar edición" : "Editar abono"}
+                    </Button>
+                    <ActionForm action={saveStagedPurchasePlan} label="Eliminar abono"
+                      confirm="Se quitará este abono del calendario. Los pagos ya registrados se conservan."
+                      className="space-y-1" onSuccess={() => {
+                        setEditingPlan((current) => current === plan.id ? null : current);
+                        router.refresh();
+                      }}>
+                      <input type="hidden" name="card_id" value={cardId} />
+                      <input type="hidden" name="track_id" value={track.id} />
+                      <input type="hidden" name="id" value={plan.id} />
+                      <input type="hidden" name="operation" value="remove" />
+                    </ActionForm>
+                  </div>
+                  {editingPlan === plan.id && (
+                    <ActionForm action={saveStagedPurchasePlan} label="Guardar cambios"
+                      className="space-y-3 rounded-lg border p-3"
+                      onSuccess={() => {
+                        setEditingPlan(null);
+                        router.refresh();
+                      }}>
+                      <input type="hidden" name="card_id" value={cardId} />
+                      <input type="hidden" name="track_id" value={track.id} />
+                      <input type="hidden" name="id" value={plan.id} />
+                      <label className="grid gap-1">
+                        Fecha programada
+                        <input type="date" name="date" min={purchase.date} max={dueOn ?? undefined}
+                          defaultValue={plan.planned_on} className={field} required />
+                      </label>
+                      <label className="grid gap-1">
+                        Importe programado
+                        <MoneyInput name="amount" min={0.01} defaultValue={plan.amount} required />
+                      </label>
+                      <label className="grid gap-1">
+                        Cuenta de origen
+                        <select name="account_id" defaultValue={accounts.some((account) => account.id === plan.account_id) ? plan.account_id : ""} className={field} required>
+                          <option value="" disabled>Elige una cuenta</option>
+                          {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+                        </select>
+                      </label>
+                      <FixedStagedPaymentField fixed={plan.fixed} />
+                    </ActionForm>
+                  )}
+                  {editingPlan !== plan.id && Number(plan.amount) <= remaining && purchase.date <= today && (
                     <ActionForm action={confirmStagedPurchasePlan} label="Confirmar pago real" onSuccess={finish}>
                       <input type="hidden" name="card_id" value={cardId} />
                       <input type="hidden" name="id" value={plan.id} />
