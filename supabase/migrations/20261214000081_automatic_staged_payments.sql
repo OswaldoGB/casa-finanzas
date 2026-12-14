@@ -58,10 +58,45 @@ end $$;
 revoke all on function public.save_staged_purchase_schedule_automatic(uuid,uuid,jsonb,uuid) from public, anon;
 grant execute on function public.save_staged_purchase_schedule_automatic(uuid,uuid,jsonb,uuid) to authenticated;
 
+create function public.account_balance_on_for_household(p_account_id uuid, p_date date, p_household uuid)
+returns numeric(14,2)
+language sql stable security definer set search_path = '' as $$
+  select (a.opening_balance + case when a.type = 'credit_card' then -1 else 1 end *
+    coalesce((
+      select sum(m.delta) from (
+        select case t.type
+          when 'income' then t.amount
+          when 'loan_repayment' then t.amount
+          when 'expense' then -t.amount
+          when 'loan_out' then -t.amount
+          when 'transfer' then -t.amount
+          when 'goal_contribution' then -t.amount
+          when 'goal_withdrawal' then -t.amount
+        end as delta
+        from public.transactions t
+        where t.household_id = a.household_id and t.account_id = a.id
+          and t.status = 'posted' and t.date <= p_date
+        union all
+        select t.amount
+        from public.transactions t
+        where t.household_id = a.household_id and t.destination_account_id = a.id
+          and t.status = 'posted' and t.date <= p_date
+      ) m
+    ), 0))::numeric(14,2)
+  from public.accounts a
+  where a.id = p_account_id and a.household_id = p_household
+$$;
+revoke all on function public.account_balance_on_for_household(uuid,date,uuid) from public, anon, authenticated;
+
+create or replace function public.account_balance_on(p_account_id uuid, p_date date)
+returns numeric(14,2) language sql stable security definer set search_path = '' as $$
+  select public.account_balance_on_for_household(p_account_id, p_date, public.current_household_id())
+  where public.can_read_accounts();
+$$;
+
 create function public.process_automatic_staged_payments(p_household uuid, p_today date)
 returns integer language plpgsql security definer
 set search_path = ''
-set "request.jwt.claim.sub" = ''
 as $$
 declare candidate record; plan public.staged_purchase_plans; track public.card_purchase_tracks;
   created integer := 0; closes date; source_name text; destination_name text; transfer_id uuid; purchase_amount numeric;
@@ -84,11 +119,12 @@ begin
           and automatic_by is not null and automatic_transfer_id is null and planned_on <= p_today for update;
       if not found or exists (select 1 from public.card_purchase_track_payments
         where track_id = track.id and card_payment_id = plan.id) then continue; end if;
-      if not exists (select 1 from public.profiles where id = plan.automatic_by and household_id = p_household) then
-        raise exception 'La persona que programó el abono ya no pertenece al hogar';
-      end if;
-      perform set_config('request.jwt.claim.sub', plan.automatic_by::text, true);
-      if not (public.has_module_access('accounts','edit') and public.has_module_access('transactions','edit')) then
+      if not exists (
+        select 1 from public.profiles p where p.id = plan.automatic_by and p.household_id = p_household
+          and (p.role = 'admin' or 2 = (select count(distinct mp.module) from public.module_permissions mp
+            where mp.user_id = p.id and mp.household_id = p.household_id
+              and mp.module in ('accounts','transactions') and mp.level = 'edit'))
+      ) then
         raise exception 'La persona que programó el abono ya no tiene permiso';
       end if;
       select cycle.closes_on, x.amount into closes, purchase_amount
@@ -117,7 +153,7 @@ begin
       if source_name is null or destination_name is null or plan.account_id = plan.automatic_to then
         raise exception 'Revisa las cuentas de origen y destino de la transferencia';
       end if;
-      if plan.amount > public.account_balance_on(plan.account_id, p_today) then
+      if plan.amount > public.account_balance_on_for_household(plan.account_id, p_today, p_household) then
         raise exception 'Saldo insuficiente en la cuenta de origen';
       end if;
       insert into public.transactions (
