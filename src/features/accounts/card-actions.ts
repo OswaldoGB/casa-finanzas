@@ -292,8 +292,9 @@ export async function saveStagedPurchasePlan(_: FormState, form: FormData): Prom
     if (count !== 1) {
       const { data: dueOn, error: deadlineError } = await supabase.rpc("staged_purchase_due_on", { p_track_id: track.data });
       if (deadlineError || !dueOn) return { error: "No se pudo determinar la fecha de pago del corte." };
-      const schedule = stagedSchedule(Number(amount), count, date.data!, dueOn);
-      if (schedule.length < 2) return { error: "Elige fechas e importes que permitan repartir las cuotas hasta el vencimiento." };
+      const dates = form.getAll("installment_date").map(String);
+      const schedule = stagedSchedule(Number(amount), count, date.data!, dueOn, dates.length ? dates : undefined);
+      if (schedule.length < 2) return { error: "Revisa que cada abono tenga una fecha válida dentro del corte y que el importe permita repartirlo." };
       installments = schedule.map((installment) => ({ id: crypto.randomUUID(), ...installment }));
     }
     const mode = form.get("fixed");

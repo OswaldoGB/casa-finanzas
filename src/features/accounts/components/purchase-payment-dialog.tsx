@@ -233,6 +233,7 @@ function ScheduleFields({ max, firstDate, dueOn }: { max: number; firstDate: str
   const [amount, setAmount] = useState(max);
   const [date, setDate] = useState(firstDate);
   const [count, setCount] = useState(1);
+  const [individualDates, setIndividualDates] = useState<Record<number, string>>({});
   const schedule = stagedSchedule(amount, count, date, dueOn);
   return (
     <div className="space-y-3">
@@ -243,22 +244,45 @@ function ScheduleFields({ max, firstDate, dueOn }: { max: number; firstDate: str
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1">
           Número de abonos hasta el vencimiento
-          <input type="number" name="installments" min={1} max={36} className={field} value={count || ""} onChange={(event) => setCount(event.target.valueAsNumber)} required />
+          <input type="number" name="installments" min={1} max={36} className={field} value={count || ""} onChange={(event) => {
+            setCount(event.target.valueAsNumber);
+            setIndividualDates({});
+          }} required />
         </label>
         <label className="grid gap-1">
-          Fecha de la primera cuota
-          <input type="date" name="date" min={firstDate} max={dueOn} className={field} value={date} onChange={(event) => setDate(event.target.value)} required />
+          {count > 1 ? "Inicio sugerido del plan" : "Fecha del abono"}
+          <input type="date" name="date" min={firstDate} max={dueOn} className={field} value={date} onChange={(event) => {
+            setDate(event.target.value);
+            setIndividualDates({});
+          }} required />
         </label>
       </div>
       {schedule.length > 1 && (
-        <ol aria-label="Vista previa de cuotas" className="max-h-40 divide-y overflow-y-auto rounded-lg border px-3 tabular-nums">
-          {schedule.map((entry) => (
-            <li key={entry.date} className="flex justify-between gap-2 py-1.5">
-              <time dateTime={entry.date}>{entry.date}</time>
-              <strong>{formatUSD(entry.amount)}</strong>
-            </li>
-          ))}
-        </ol>
+        <fieldset className="min-w-0 space-y-2 rounded-lg border px-3 pb-3">
+          <legend className="px-1 font-medium">Fechas de los abonos</legend>
+          <p className="text-muted-foreground text-xs">Puedes cambiar cada fecha sugerida hasta el {dueOn}.</p>
+          <ol className="divide-y tabular-nums">
+            {schedule.map((entry, index) => (
+              <li key={index} className="py-2">
+                <label className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-2">
+                  <span>Abono {index + 1}</span>
+                  <strong>{formatUSD(entry.amount)}</strong>
+                  <input type="date" name="installment_date" min={firstDate} max={dueOn}
+                    className={`${field} col-span-2`} value={individualDates[index] ?? entry.date} required
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setIndividualDates((previous) => ({ ...previous, [index]: value }));
+                    }} />
+                </label>
+              </li>
+            ))}
+          </ol>
+          {Object.keys(individualDates).length > 0 && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setIndividualDates({})}>
+              Restaurar fechas sugeridas
+            </Button>
+          )}
+        </fieldset>
       )}
     </div>
   );
