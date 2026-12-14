@@ -1,6 +1,7 @@
 "use client";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { GripVertical } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -99,7 +100,7 @@ function CategoryForm({
   current?: Category;
   categories: Category[];
 }) {
-  const [state, formAction, pending] = useActionState(saveCategory, undefined);
+  const [state, formAction, pending] = useConfirmedAction(saveCategory, undefined);
   const [type, setType] = useState<"income" | "expense">(
     current?.type ?? "expense",
   );
@@ -205,7 +206,7 @@ function MethodForm({
   current?: Method;
   accounts: Account[];
 }) {
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useConfirmedAction(
     savePaymentMethod,
     undefined,
   );

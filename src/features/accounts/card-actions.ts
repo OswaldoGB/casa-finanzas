@@ -1,5 +1,6 @@
 "use server";
 
+import { confirmSaved } from "@/lib/save-confirmation";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireModule } from "../permissions/queries";
@@ -189,6 +190,7 @@ export async function untrackPurchase(formData: FormData) {
   const { error } = await supabase.rpc("untrack_card_purchase", { p_track_id: track.data });
   if (error) throw new Error(error.message);
   refresh(card.data);
+  await confirmSaved("Seguimiento de compra retirado.");
 }
 
 export async function payTrackedPurchase(

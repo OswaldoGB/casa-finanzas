@@ -1,8 +1,9 @@
 "use client";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
 import { MoneyInput } from "@/components/ui/money-input";
 
-import { useActionState } from "react";
+
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { copyPreviousBudgets, deleteBudget, saveBudget } from "../actions";
 import type { BudgetSummary } from "../schemas";
@@ -39,7 +40,7 @@ export function BudgetForm({
   categories: { id: string; name: string; parent_id: string | null }[];
   budget?: BudgetSummary;
 }) {
-  const [state, action, pending] = useActionState(saveBudget, undefined);
+  const [state, action, pending] = useConfirmedAction(saveBudget, undefined);
   const prefix = budget?.id ?? "new-budget";
   const error = (name: string) => state?.fieldErrors?.[name]?.[0];
   return (
@@ -131,7 +132,7 @@ export function BudgetForm({
 }
 
 export function CopyBudgetForm({ month }: { month: string }) {
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useConfirmedAction(
     copyPreviousBudgets,
     undefined,
   );
@@ -152,7 +153,7 @@ export function CopyBudgetForm({ month }: { month: string }) {
 }
 
 export function DeleteBudgetForm({ id, name }: { id: string; name: string }) {
-  const [state, action, pending] = useActionState(deleteBudget, undefined);
+  const [state, action, pending] = useConfirmedAction(deleteBudget, undefined);
   return (
     <form id={`delete-budget-${id}`} action={action} className="mt-4 space-y-2">
       <input type="hidden" name="id" value={id} />

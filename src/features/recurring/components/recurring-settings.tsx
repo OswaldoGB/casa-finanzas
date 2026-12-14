@@ -1,7 +1,8 @@
 "use client";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
 import { syncMethodSelect } from "@/features/catalogs/payment-defaults";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
@@ -42,7 +43,7 @@ function RuleForm({
   categories,
   methods,
 }: Omit<Props, "rules"> & { current?: Rule }) {
-  const [state, action, pending] = useActionState(saveRecurringRule, undefined);
+  const [state, action, pending] = useConfirmedAction(saveRecurringRule, undefined);
   const [type, setType] = useState<"income" | "expense" | "transfer">(
     current?.type === "income" || current?.type === "transfer"
       ? current.type
@@ -301,7 +302,7 @@ function ExistingRule({
   categories,
   methods,
 }: Omit<Props, "rules"> & { rule: Rule }) {
-  const [removeState, removeAction, removing] = useActionState(
+  const [removeState, removeAction, removing] = useConfirmedAction(
     deleteRecurringRule,
     undefined,
   );

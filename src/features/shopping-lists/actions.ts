@@ -1,5 +1,7 @@
 "use server";
 
+import { confirmSaved } from "@/lib/save-confirmation";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -197,7 +199,10 @@ export async function saveList(
       };
   }
   refresh(result.data.id);
-  if (!id) redirect(`/lists/${result.data.id}`);
+  if (!id) {
+    await confirmSaved("Lista creada.");
+    redirect(`/lists/${result.data.id}`);
+  }
   return { ok: "Lista actualizada." };
 }
 export async function saveItem(
@@ -317,6 +322,7 @@ export async function duplicateList(
   });
   if (error || !data) return { error: "No se pudo duplicar la lista." };
   refresh();
+  await confirmSaved("Lista duplicada.");
   redirect(`/lists/${data}`);
 }
 export async function archiveList(

@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import { useRef, useState } from "react";
 import { FileImage, FileText, Loader2, Paperclip, Trash2 } from "lucide-react";
@@ -28,6 +29,7 @@ export function AttachmentsPanel({
     setBusy(true);
     try {
       const saved = await uploadReceipt(transactionId, file);
+      toast.success("Comprobante adjuntado.");
       setItems((current) => [saved, ...current]);
       router.refresh();
     } catch (cause) {
@@ -64,6 +66,7 @@ export function AttachmentsPanel({
     setBusy(true);
     try {
       await deleteAttachment(id);
+      toast.success("Comprobante eliminado.");
       setItems((current) => current.filter((item) => item.id !== id));
       router.refresh();
     } catch (cause) {

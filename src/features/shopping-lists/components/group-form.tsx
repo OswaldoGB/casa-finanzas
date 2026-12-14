@@ -1,5 +1,6 @@
 "use client";
-import { useActionState } from "react";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
+
 import { saveGroup, archiveGroup, resolveItem, reopenList } from "../actions";
 import { Feedback, buttonClass, fieldClass } from "./forms";
 export function GroupForm({
@@ -9,7 +10,7 @@ export function GroupForm({
   listId: string;
   group?: { id: string; name: string };
 }) {
-  const [state, action, pending] = useActionState(saveGroup, undefined);
+  const [state, action, pending] = useConfirmedAction(saveGroup, undefined);
   return (
     <form action={action} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="list_id" value={listId} />
@@ -45,7 +46,7 @@ export function ListAction({
   resolution?: string;
   label: string;
 }) {
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useConfirmedAction(
     kind === "archive"
       ? archiveGroup
       : kind === "resolve"

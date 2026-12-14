@@ -14,7 +14,6 @@ import {
   Pencil,
   Clock3,
 } from "lucide-react";
-import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -130,9 +129,8 @@ export function CreditCardDetail(props: Props) {
   }));
   const active = plans.filter((item) => item.progress.remaining > 0);
   const finished = plans.filter((item) => item.progress.remaining === 0);
-  const saved = (message: string) => {
+  const saved = () => {
     setModal(null);
-    toast.success(message);
   };
   const totalPending =
     statements.reduce((sum, item) => sum + Math.round(item.unpaid * 100), 0) /

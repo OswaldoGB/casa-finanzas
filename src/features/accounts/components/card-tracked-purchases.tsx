@@ -1,6 +1,7 @@
 "use client";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
-import { useActionState } from "react";
+
 import { CheckCircle2 } from "lucide-react";
 import { MoneyInput } from "@/components/ui/money-input";
 import { formatUSD } from "@/lib/format";
@@ -42,7 +43,7 @@ function PayForm({
   accounts: { id: string; name: string }[];
 }) {
   // Un id por envío (el botón se bloquea mientras procesa): el servidor ignora reintentos.
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useConfirmedAction(
     (prev: Awaited<ReturnType<typeof payTrackedPurchase>>, form: FormData) => {
       form.set("request_id", crypto.randomUUID());
       return payTrackedPurchase(prev, form);
@@ -115,7 +116,7 @@ export function CardTrackedPurchases({
   editable: boolean;
   canTransact: boolean;
 }) {
-  const [state, action, pending] = useActionState(trackPurchase, undefined);
+  const [state, action, pending] = useConfirmedAction(trackPurchase, undefined);
   const open = tracked.filter((t) => t.paid < t.amount);
   const done = tracked.filter((t) => t.paid >= t.amount);
   return (

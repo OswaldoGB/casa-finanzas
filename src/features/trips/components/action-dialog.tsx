@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 import {
   Dialog,
   DialogTrigger,
@@ -139,7 +140,7 @@ export function RemoveRecord({
   kind: "activity" | "cost" | "ingredient";
   label: string;
 }) {
-  const [state, action, pending] = useActionState(removeTripRecord, undefined);
+  const [state, action, pending] = useConfirmedAction(removeTripRecord, undefined);
   const formId = useId();
   const router = useRouter();
   useEffect(() => {

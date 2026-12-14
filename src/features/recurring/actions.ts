@@ -1,5 +1,6 @@
 "use server";
 
+import { confirmSaved } from "@/lib/save-confirmation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/features/permissions/queries";
@@ -154,6 +155,7 @@ export async function deactivateRecurringRule(formData: FormData) {
     .eq("household_id", profile.household_id);
   if (error) throw new Error("No se pudo desactivar el recurrente.");
   revalidatePath("/settings");
+  await confirmSaved("Recurrente desactivado.");
 }
 
 export async function deleteRecurringRule(

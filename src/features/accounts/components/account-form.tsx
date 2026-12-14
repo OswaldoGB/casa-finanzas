@@ -1,8 +1,9 @@
 "use client";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
 import { MoneyInput } from "@/components/ui/money-input";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { saveAccount } from "../actions";
 import type { Account } from "../queries";
 import type { FormState } from "../../auth/schemas";
@@ -45,7 +46,7 @@ export function AccountForm({
     setSelectedInstitution(institution);
     setSelectedProduct(cardProductOptions(institution)[0]?.value ?? "");
   }
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useConfirmedAction(
     async (previous: FormState, data: FormData) => {
       const result = await saveAccount(previous, data);
       if (result?.ok) onSuccess?.(result.ok);

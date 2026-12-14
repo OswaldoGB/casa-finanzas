@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { MoneyInput } from "@/components/ui/money-input";
 import { formatUSD } from "@/lib/format";
@@ -90,6 +91,7 @@ export function ShoppingCart({
       try {
         const result = await updateCart(id, list.id, values);
         if (result?.error) setError(result.error);
+        else if (result?.ok) toast.success(result.ok);
       } catch {
         setError("No se guardó el cambio. Revisa tu conexión.");
       }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/features/attachments/image";
 import { preparePhoto, savePhoto } from "../actions";
@@ -38,6 +39,7 @@ export function InventoryPhoto({
       if (result.error) throw new Error("No se pudo subir la foto.");
       try {
         await savePhoto(id, path, blob.size);
+        toast.success("Foto guardada.");
       } catch (cause) {
         await supabase.storage.from("inventory").remove([path]);
         throw cause;

@@ -1,8 +1,9 @@
 "use client";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
 import { MoneyInput } from "@/components/ui/money-input";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { FormState } from "@/features/auth/schemas";
 import {
@@ -52,7 +53,7 @@ export function GoalForm({
   today: string;
   fixedType?: SavingsGoal["type"];
 }) {
-  const [state, action, pending] = useActionState(saveGoal, undefined);
+  const [state, action, pending] = useConfirmedAction(saveGoal, undefined);
   const [type, setType] = useState(goal?.type ?? fixedType ?? "goal");
   const [cadence, setCadence] = useState<string>(goal?.cadence ?? (goal ? "" : "quincenal"));
   const [name, setName] = useState(goal?.name ?? "");
@@ -241,7 +242,7 @@ export function GoalOperationForm({
   today: string;
   accounts: { id: string; name: string }[];
 }) {
-  const [state, action, pending] = useActionState(operateGoal, undefined);
+  const [state, action, pending] = useConfirmedAction(operateGoal, undefined);
   const [selectedAccount, setSelectedAccount] = useState("");
   const choices = accounts;
   return (
@@ -324,7 +325,7 @@ export function GoalOperationForm({
   );
 }
 export function DeleteGoalForm({ goal }: { goal: SavingsGoal }) {
-  const [state, action, pending] = useActionState(deleteGoal, undefined);
+  const [state, action, pending] = useConfirmedAction(deleteGoal, undefined);
   return (
     <form
       id={`delete-goal-${goal.id}`}
@@ -448,7 +449,7 @@ export function RestartProvisionForm({
   goal: SavingsGoal;
   expenses: ExpenseOption[];
 }) {
-  const [state, action, pending] = useActionState(restartProvision, undefined);
+  const [state, action, pending] = useConfirmedAction(restartProvision, undefined);
   const [selected, setSelected] = useState("");
   return (
     <form action={action} className="grid gap-3">
@@ -477,7 +478,7 @@ export function QuickReserveForm({
   amount: number;
   today: string;
 }) {
-  const [state, action, pending] = useActionState(operateGoal, undefined);
+  const [state, action, pending] = useConfirmedAction(operateGoal, undefined);
   if (state?.ok)
     return (
       <p role="status" className="text-income text-sm">
@@ -525,7 +526,7 @@ export function RedeemExpenseForm({
   expenses: ExpenseOption[];
   exclude: string[];
 }) {
-  const [state, action, pending] = useActionState(redeemGoalExpense, undefined);
+  const [state, action, pending] = useConfirmedAction(redeemGoalExpense, undefined);
   const [selected, setSelected] = useState<ExpenseOption | null>(null);
   const max = selected ? Math.min(Number(selected.amount), goal.balance) : goal.balance;
   return (

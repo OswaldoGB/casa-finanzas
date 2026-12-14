@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { uploadReceipt, validateReceipt } from "@/features/attachments/upload";
 import { MoneyInput } from "@/components/ui/money-input";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 import type { Transaction } from "../queries";
 import { saveTransaction } from "../actions";
 import { FormSelect } from "@/components/ui/form-select";
@@ -49,7 +50,7 @@ export function TransactionForm({
   onSuccess?: (message: string) => void;
 }) {
   const attachment = useRef<HTMLInputElement>(null);
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useConfirmedAction(
     async (
       previous: Awaited<ReturnType<typeof saveTransaction>>,
       form: FormData,
@@ -147,7 +148,7 @@ export function TransactionForm({
   }, [quick, rememberDefaults, options]);
   useEffect(() => {
     if (state?.ok) onSuccess?.(state.ok);
-  }, [onSuccess, state?.ok]);
+  }, [onSuccess, state]);
   return (
     <form
       ref={formRef}

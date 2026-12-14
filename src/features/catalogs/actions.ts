@@ -1,5 +1,6 @@
 "use server";
 
+import { confirmSaved } from "@/lib/save-confirmation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/features/permissions/queries";
@@ -50,6 +51,7 @@ export async function moveCategory(formData: FormData) {
     if (updateError)
       throw new Error("No se pudo guardar el orden de las categorías.");
   }
+  if ("direction" in parsed.data) await confirmSaved("Orden de categorías guardado.");
   revalidatePath("/settings");
 }
 
@@ -121,6 +123,7 @@ export async function archiveCategory(formData: FormData) {
     .eq("household_id", profile.household_id);
   if (error) throw new Error("No se pudo archivar la categoría.");
   revalidatePath("/settings");
+  await confirmSaved("Categoría archivada.");
 }
 
 export async function savePaymentMethod(
@@ -182,4 +185,5 @@ export async function archivePaymentMethod(formData: FormData) {
     .eq("household_id", profile.household_id);
   if (error) throw new Error("No se pudo archivar el método de pago.");
   revalidatePath("/settings");
+  await confirmSaved("Método de pago archivado.");
 }

@@ -24,6 +24,7 @@ export function ThemeToggle() {
   async function choose(id: AccentId) {
     const error = await setAccent(id);
     if (error) toast.error("Se aplicó en este dispositivo, pero no se pudo guardar en tu cuenta.");
+    else toast.success("Color guardado.");
   }
 
   return (

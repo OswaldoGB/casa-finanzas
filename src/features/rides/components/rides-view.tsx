@@ -1,6 +1,7 @@
 "use client";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
-import { useActionState, useMemo, useOptimistic, useState, useTransition } from "react";
+import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { ChevronLeft, ChevronRight, Copy, MessageCircle, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -78,6 +79,7 @@ function RideCalendar({
                 flip(date);
                 const result = await toggleRide(personId, date);
                 if (result.error) toast.error(result.error);
+                else toast.success(result.marked ? "Raite registrado." : "Raite quitado.");
               })
             }
             className={`aspect-square rounded-xl text-sm font-medium tabular-nums transition-colors disabled:opacity-40 ${
@@ -142,7 +144,7 @@ function StatementDialog({ name, text }: { name: string; text: string }) {
 }
 
 function PaymentForm({ data, personId, balance }: { data: RidesData; personId: string; balance: number }) {
-  const [state, action, pending] = useActionState(payRides, undefined);
+  const [state, action, pending] = useConfirmedAction(payRides, undefined);
   const defaultCategory =
     data.categories.find((c) => /raite/i.test(c.name)) ?? data.categories.find((c) => /otros ingresos/i.test(c.name));
   return (
@@ -195,7 +197,7 @@ function PaymentForm({ data, personId, balance }: { data: RidesData; personId: s
 }
 
 function PersonForm({ person }: { person?: RidesData["people"][number] }) {
-  const [state, action, pending] = useActionState(saveRidePerson, undefined);
+  const [state, action, pending] = useConfirmedAction(saveRidePerson, undefined);
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-[1fr_8rem_auto] sm:items-end">
       {person && <input type="hidden" name="id" value={person.id} />}

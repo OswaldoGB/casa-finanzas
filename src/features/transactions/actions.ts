@@ -1,5 +1,7 @@
 "use server";
 
+import { confirmSaved } from "@/lib/save-confirmation";
+
 import { z } from "zod";
 
 import { revalidatePath } from "next/cache";
@@ -243,6 +245,7 @@ export async function deleteTransaction(formData: FormData) {
   revalidatePath("/transactions");
   revalidatePath("/accounts");
   revalidatePath("/loans");
+  await confirmSaved("Movimiento eliminado.");
   redirect("/transactions");
 }
 

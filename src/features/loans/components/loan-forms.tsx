@@ -8,6 +8,7 @@ import { CircleCheck } from "lucide-react";
 import { MoneyInput } from "@/components/ui/money-input";
 
 import { useActionState, useId, useState } from "react";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSelect } from "@/components/ui/form-select";
 import type { FormState } from "@/features/auth/schemas";
@@ -167,7 +168,7 @@ export function CreateLoanForm({
   sourceAccounts: { id: string; name: string; type: string }[];
   people: LoanPerson[];
 }) {
-  const [state, action, pending] = useActionState(createLoan, undefined);
+  const [state, action, pending] = useConfirmedAction(createLoan, undefined);
   useCloseOnSuccess(state);
   const [linked, setLinked] = useState(false);
   return (
@@ -374,7 +375,7 @@ export function EditLoanForm({
   linked?: boolean;
   accounts: { id: string; name: string; type: string }[];
 }) {
-  const [state, action, pending] = useActionState(updateLoan, undefined);
+  const [state, action, pending] = useConfirmedAction(updateLoan, undefined);
   return (
     <form action={action} className="grid gap-3">
       <input type="hidden" name="id" value={loan.id} />
@@ -552,7 +553,7 @@ export function DeleteLoanForm({ loan }: { loan: Loan }) {
 }
 
 export function WriteOffLoanForm({ loan }: { loan: Loan }) {
-  const [state, action, pending] = useActionState(writeOffLoan, undefined);
+  const [state, action, pending] = useConfirmedAction(writeOffLoan, undefined);
   return (
     <form
       id={`write-off-loan-${loan.id}`}
@@ -594,7 +595,7 @@ export function DebtForm({
   debt?: Loan;
   people?: LoanPerson[];
 }) {
-  const [state, action, pending] = useActionState(saveDebt, undefined);
+  const [state, action, pending] = useConfirmedAction(saveDebt, undefined);
   useCloseOnSuccess(state);
   const prefix = debt?.id ?? "new-debt";
   return (

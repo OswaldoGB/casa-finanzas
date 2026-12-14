@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { after } from "next/server";
+import { cookies } from "next/headers";
+import { SaveConfirmation } from "@/components/ui/save-confirmation";
 import { AppSidebar } from "@/components/app-shell/app-sidebar";
 import { BottomNav } from "@/components/app-shell/bottom-nav";
 import { GlobalSearch } from "@/components/app-shell/global-search";
@@ -21,7 +23,7 @@ export default async function AppLayout({
   children: React.ReactNode;
   detail: React.ReactNode;
 }) {
-  const { profile, permissions, accent } = await getAccess();
+  const [{ profile, permissions, accent }, cookieStore] = await Promise.all([getAccess(), cookies()]);
   const hasNotifications =
     canAccess(profile.role, permissions, "reminders", "view") ||
     canAccess(profile.role, permissions, "accounts", "view");
@@ -40,6 +42,7 @@ export default async function AppLayout({
 
   return (
     <SidebarProvider>
+      <SaveConfirmation value={cookieStore.get("save-confirmation")?.value} />
       <AccentSync accent={accent} />
       <a
         href="#main-content"
@@ -70,7 +73,7 @@ export default async function AppLayout({
           manuals={visibleManuals(profile.role, permissions)}
         />
       </Suspense>
-      {detail}
+      <Suspense fallback={null}>{detail}</Suspense>
       <Suspense>
         <BottomNav role={profile.role} permissions={permissions} />
       </Suspense>

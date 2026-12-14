@@ -1,8 +1,9 @@
 "use client";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
 import { MoneyInput } from "@/components/ui/money-input";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import type { FormState } from "../../auth/schemas";
 import type { CardStatementSummary } from "../card-settlement";
 import { saveCardStatement } from "../card-actions";
@@ -26,7 +27,7 @@ export function CardStatementForm({
   onSuccess?: (message: string) => void;
 }) {
   const [close, setClose] = useState(existing?.closesOn ?? closesOn);
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useConfirmedAction(
     async (previous: FormState, data: FormData) => {
       const result = await saveCardStatement(previous, data);
       if (result?.ok) onSuccess?.(result.ok);

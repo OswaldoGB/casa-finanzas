@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Pencil, Plus } from "lucide-react";
-import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -60,8 +59,7 @@ export function TransactionDialog({
   );
 
   const saved = useCallback(
-    (message: string) => {
-      toast.success(message);
+    () => {
       changeOpen(false);
       router.refresh();
     },

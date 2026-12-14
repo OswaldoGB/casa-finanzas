@@ -1,8 +1,9 @@
 "use client";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
 import { MoneyInput } from "@/components/ui/money-input";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { saveInstallment, payCard, removeInstallment } from "../card-actions";
 import { installmentAmounts } from "../card-schemas";
 import { paymentPreview } from "../card-payment-preview";
@@ -51,7 +52,7 @@ export function InstallmentForm({
   canPurchase: boolean;
   onSuccess?: (message: string) => void;
 }) {
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useConfirmedAction(
     async (previous: FormState, form: FormData) => {
       const result = await saveInstallment(previous, form);
       if (result?.ok) onSuccess?.(result.ok);
@@ -293,7 +294,7 @@ export function CardPaymentForm({
     })) ?? [{ id: "", amount: due > 0 ? due.toFixed(2) : "" }],
   );
   const [date, setDate] = useState(payment?.date ?? today);
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useConfirmedAction(
     async (previous: FormState, data: FormData) => {
       const result = await payCard(previous, data);
       if (result?.ok) onSuccess?.(result.ok);
@@ -468,7 +469,7 @@ export function RemoveInstallmentForm({
   id: string;
   cardId: string;
 }) {
-  const [state, action, pending] = useActionState(removeInstallment, undefined);
+  const [state, action, pending] = useConfirmedAction(removeInstallment, undefined);
   return (
     <form action={action} className="space-y-2 border-t pt-3">
       <input name="id" type="hidden" value={id} />

@@ -2,7 +2,6 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { Plus } from "lucide-react";
 import { TransactionForm } from "./transaction-form";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -12,8 +11,7 @@ export function QuickEntry({ options }: Props) {
   const [open, setOpen] = useState(false);
   const content = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const saved = useCallback((message: string) => {
-    toast.success(message);
+  const saved = useCallback(() => {
     setOpen(false);
     router.refresh();
   }, [router]);

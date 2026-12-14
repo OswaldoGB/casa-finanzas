@@ -1,5 +1,6 @@
 "use server";
 
+import { confirmSaved } from "@/lib/save-confirmation";
 import { revalidatePath } from "next/cache";
 import { requireModule } from "@/features/permissions/queries";
 import type { FormState } from "@/features/auth/schemas";
@@ -73,4 +74,5 @@ export async function archiveAccount(formData: FormData) {
   if (error || !data) throw new Error("No se pudo archivar la cuenta.");
   revalidatePath("/accounts");
   revalidatePath(`/accounts/${parsed.data}`);
+  await confirmSaved("Cuenta archivada.");
 }

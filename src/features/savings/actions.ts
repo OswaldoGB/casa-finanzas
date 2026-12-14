@@ -1,4 +1,5 @@
 "use server";
+import { confirmSaved } from "@/lib/save-confirmation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireModule } from "@/features/permissions/queries";
@@ -197,4 +198,5 @@ export async function unredeemGoalExpense(form: FormData) {
   const { error } = await supabase.rpc("unredeem_goal_expense", { p_id: id.data });
   if (error) throw new Error(error.message);
   refresh();
+  await confirmSaved("Vínculo retirado.");
 }

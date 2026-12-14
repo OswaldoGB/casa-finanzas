@@ -1,6 +1,7 @@
 "use client";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
-import { useActionState } from "react";
+
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { bulkTransactions } from "../actions";
 
@@ -14,7 +15,7 @@ export function BulkToolbar({
     is_archived: boolean;
   }[];
 }) {
-  const [state, action, pending] = useActionState(bulkTransactions, undefined);
+  const [state, action, pending] = useConfirmedAction(bulkTransactions, undefined);
   return (
     <form
       id="bulk-transactions"

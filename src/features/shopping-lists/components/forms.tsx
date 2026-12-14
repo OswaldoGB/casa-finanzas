@@ -1,9 +1,10 @@
 "use client";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
 import { syncMethodSelect } from "@/features/catalogs/payment-defaults";
 import { MoneyInput } from "@/components/ui/money-input";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSelect } from "@/components/ui/form-select";
 import {
@@ -43,7 +44,7 @@ export function Feedback({ state }: { state: FormState }) {
   );
 }
 export function ListForm({ list }: { list?: ShoppingList }) {
-  const [state, action, pending] = useActionState(saveList, undefined);
+  const [state, action, pending] = useConfirmedAction(saveList, undefined);
   return (
     <form action={action} className="grid gap-4">
       <input type="hidden" name="project_id" value={list?.project_id ?? ""} />
@@ -100,7 +101,7 @@ export function ItemForm({
   position?: number;
   groups?: { id: string; name: string; is_archived: boolean }[];
 }) {
-  const [state, action, pending] = useActionState(saveItem, undefined);
+  const [state, action, pending] = useConfirmedAction(saveItem, undefined);
   const formRef = useRef<HTMLFormElement>(null);
   const datalistId = `suggestions-${item?.id ?? listId}`;
   return (
@@ -252,7 +253,7 @@ export function ListOperation({
   list: ShoppingList;
   kind: "duplicate" | "archive";
 }) {
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useConfirmedAction(
     kind === "duplicate" ? duplicateList : archiveList,
     undefined,
   );
@@ -292,7 +293,7 @@ export function ListOperation({
   );
 }
 export function DeleteItemForm({ item }: { item: ShoppingItem }) {
-  const [state, action, pending] = useActionState(deleteItem, undefined);
+  const [state, action, pending] = useConfirmedAction(deleteItem, undefined);
   return (
     <form
       id={`delete-list-item-${item.id}`}
@@ -337,7 +338,7 @@ export function CloseListForm({
   };
   disabled: boolean;
 }) {
-  const [state, action, pending] = useActionState(closeList, undefined);
+  const [state, action, pending] = useConfirmedAction(closeList, undefined);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     try {

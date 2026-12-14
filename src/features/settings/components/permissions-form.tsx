@@ -1,6 +1,7 @@
 "use client";
+import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
-import { useActionState } from "react";
+
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +24,7 @@ export function PermissionsForm({
   memberId: string;
   initial: PermissionMap;
 }) {
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useConfirmedAction(
     savePermissions,
     undefined,
   );
