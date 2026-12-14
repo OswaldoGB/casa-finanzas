@@ -11,6 +11,7 @@ const claimsSchema = z.array(
     notification_id: z.string().uuid(),
     reminder_id: z.string().uuid().nullable(),
     finance_card_id: z.string().uuid().nullable(),
+    finance_topic: z.enum(["loans", "payments"]).nullish(),
     message: z.string(),
     subscription_id: z.string().uuid(),
     endpoint: z.string(),
@@ -21,13 +22,14 @@ const claimsSchema = z.array(
 export async function processDueNotifications(now = new Date()) {
   const admin = createAdminClient();
   const args = { p_now: now.toISOString() };
-  const [reminders, cards] = await Promise.all([
+  const [reminders, cards, finance] = await Promise.all([
     admin.rpc("prepare_reminder_notifications", args),
     admin.rpc("prepare_card_notifications", args),
+    admin.rpc("prepare_finance_notifications", args),
   ]);
-  if (reminders.error || cards.error)
+  if (reminders.error || cards.error || finance.error)
     throw new Error("No se pudo preparar la bandeja");
-  const prepared = { reminders: reminders.data, cards: cards.data };
+  const prepared = { reminders: reminders.data, cards: cards.data, finance: finance.data };
   const configured = !!(
     process.env.NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY &&
     process.env.WEB_PUSH_PRIVATE_KEY &&
@@ -91,7 +93,9 @@ export async function processDueNotifications(now = new Date()) {
               await sendPush(c, {
                 message: c.message,
                 tag: `cf-${c.notification_id}`,
-                url: c.finance_card_id
+                url: c.finance_topic === "loans" ? "/loans"
+                  : c.finance_topic === "payments" ? "/transactions"
+                  : c.finance_card_id
                   ? `/accounts/${c.finance_card_id}`
                   : `/reminders/${c.reminder_id}`,
               });

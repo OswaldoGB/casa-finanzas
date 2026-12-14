@@ -110,6 +110,69 @@ it("consolida avisos de tarjeta por corte, aplica la fecha del banco y suprime u
   }
 });
 
+it("encola avisos de préstamos y pagos, evita duplicados e invalida préstamos cerrados", async () => {
+  await db.exec("begin");
+  try {
+    const { rows: [loan] } = await db.query<{ id: string }>(
+      "insert into loans(household_id,created_by,debtor,amount,date,expected_payment_date,direction) values ($1,$2,'Préstamo de prueba',50,'2026-12-10','2026-12-20','borrowed') returning id",
+      [home, user],
+    );
+    await db.query(
+      "insert into reminder_preferences(user_id,household_id,push_enabled) values ($1,$2,true) on conflict(user_id) do update set push_enabled=true",
+      [user, home],
+    );
+    await db.query(
+      "insert into push_subscriptions(household_id,user_id,endpoint,keys,device_token_hash) values ($1,$2,'https://fcm.googleapis.com/finance-push','{}','finance-push')",
+      [home, user],
+    );
+    await db.query(
+      "insert into accounts(household_id,created_by,name,type) values ($1,$2,'Cuenta de prueba','cash')",
+      [home, user],
+    );
+    await db.query(
+      `insert into recurring_rules(household_id,created_by,name,type,amount,frequency,start_date,next_run_date,account_id,category_id)
+        select $1,$2,'Pago de prueba','expense',12,'monthly','2026-12-20','2026-12-20',a.id,c.id
+        from (select id from accounts where household_id=$1 and name='Cuenta de prueba' limit 1) a
+        cross join (select id from categories where household_id=$1 and type='expense' limit 1) c`,
+      [home, user],
+    );
+    const prepare = async (day: number) =>
+      db.query("select prepare_finance_notifications($1) as queued", [`2026-12-${day} 15:00Z`]);
+    expect((await prepare(13)).rows).toEqual([{ queued: 2 }]);
+    expect((await prepare(13)).rows).toEqual([{ queued: 0 }]);
+    expect((await db.query<{ jobs: { finance_topic: string }[] }>(
+      "select claim_notification_deliveries(10,'2026-12-13 15:00Z') jobs",
+    )).rows[0].jobs.map((job) => job.finance_topic).sort()).toEqual(["loans", "payments"]);
+    expect((await prepare(20)).rows).toEqual([{ queued: 2 }]);
+    expect((await prepare(21)).rows).toEqual([{ queued: 1 }]);
+    expect((await prepare(22)).rows).toEqual([{ queued: 0 }]);
+    await db.query("update loans set status='written_off' where id=$1", [loan.id]);
+    await prepare(22);
+    expect((await db.query("select id from user_notifications where finance_topic='loans' and is_active")).rows).toEqual([]);
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
+it("avisa de un corte normal y usa la fecha de pago confirmada sin compras en seguimiento", async () => {
+  await db.exec("begin");
+  try {
+    const { rows: [card] } = await db.query<{ id: string }>(
+      "insert into accounts(household_id,created_by,name,type,opening_balance,credit_limit,statement_closing_day,payment_due_day) values ($1,$2,'Tarjeta normal','credit_card',80,500,7,25) returning id",
+      [home,user],
+    );
+    await db.query("select prepare_card_notifications('2026-12-07 15:00Z')");
+    expect((await db.query("select condition_key from user_notifications where finance_card_id=$1 and is_active", [card.id])).rows)
+      .toEqual([{ condition_key: "cut" }]);
+    await db.query("select upsert_card_statement(gen_random_uuid(),$1,'2026-12-07','2026-12-28',80)", [card.id]);
+    await db.query("select prepare_card_notifications('2026-12-28 15:00Z')");
+    expect((await db.query("select condition_key from user_notifications where finance_card_id=$1 and is_active", [card.id])).rows)
+      .toEqual([{ condition_key: "due:2026-12-28:0" }]);
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
 it("agrupa los saldos al corte y los pendientes de tarjeta sin cambiar sus valores", async () => {
   await db.exec("begin");
   try {
@@ -1065,7 +1128,7 @@ it("respeta las unidades de una compra al vincularla a un préstamo existente", 
     expect((await db.query("select recovered_amount::text from loans where id=$1", [loan.id])).rows).toEqual([{ recovered_amount: "20.00" }]);
     expect((await db.query("select (loan_reference_items($1)->0->>'pendingCents') remaining", [loan.id])).rows).toEqual([{ remaining: "500" }]);
     await db.query("select prepare_card_notifications('2026-12-18 15:00Z')");
-    expect((await db.query("select is_active from user_notifications where finance_card_id=$1", [card.id])).rows).toEqual([{ is_active: false }]);
+    expect((await db.query("select is_active from user_notifications where finance_card_id=$1", [card.id])).rows).toEqual([{ is_active: true }]);
     await db.query("select edit_loan_repayment($1,15,'2026-12-19',$2,'Corrección',$3::jsonb)", [
       itemPayment.id, cash.id, JSON.stringify([{ loan_item_id: linked, amount_cents: 1200 }]),
     ]);

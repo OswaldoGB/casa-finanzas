@@ -8,7 +8,9 @@ export async function requireNotificationAccess() {
   const { profile, permissions } = access;
   const reminders = canAccess(profile.role, permissions, "reminders", "view");
   const cards = canAccess(profile.role, permissions, "accounts", "view");
-  if (!reminders && !cards) redirect("/access-pending");
+  if (!reminders && !cards &&
+      !canAccess(profile.role, permissions, "loans", "view") &&
+      !canAccess(profile.role, permissions, "transactions", "view")) redirect("/access-pending");
   return { ...access, reminders, cards };
 }
 

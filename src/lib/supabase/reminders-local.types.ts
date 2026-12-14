@@ -43,6 +43,7 @@ export type ReminderFunctions = {
   };
   prepare_reminder_notifications: { Args: { p_now?: string }; Returns: Json };
   prepare_card_notifications: { Args: { p_now?: string }; Returns: Json };
+  prepare_finance_notifications: { Args: { p_now?: string }; Returns: number };
   refresh_my_card_notifications: { Args: Record<string, never>; Returns: Json };
   set_card_notification_preferences: {
     Args: { p_days: number[]; p_on_cut: boolean };

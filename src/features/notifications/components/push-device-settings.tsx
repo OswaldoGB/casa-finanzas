@@ -87,6 +87,7 @@ export function PushDeviceSettings() {
   return (
     <section className="bg-card space-y-4 rounded-2xl border p-5">
       <h2 className="font-semibold">Avisos en este dispositivo</h2>
+      <p className="text-muted-foreground text-sm">Recibe avisos de pagos, cortes y préstamos en las notificaciones del teléfono, aunque cierres la app.</p>
       <p role="status" className="text-muted-foreground text-sm">
         {state}
       </p>

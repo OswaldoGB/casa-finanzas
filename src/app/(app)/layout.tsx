@@ -26,7 +26,9 @@ export default async function AppLayout({
   const [{ profile, permissions, accent }, cookieStore] = await Promise.all([getAccess(), cookies()]);
   const hasNotifications =
     canAccess(profile.role, permissions, "reminders", "view") ||
-    canAccess(profile.role, permissions, "accounts", "view");
+    canAccess(profile.role, permissions, "accounts", "view") ||
+    canAccess(profile.role, permissions, "loans", "view") ||
+    canAccess(profile.role, permissions, "transactions", "view");
   // Respaldo del cron diario: corre después de enviar la respuesta para no
   // bloquear el render. Lo generado aparece en la siguiente navegación.
   after(async () => {

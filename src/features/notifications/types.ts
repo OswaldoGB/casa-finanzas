@@ -6,6 +6,7 @@ export type UserNotification = {
   reminder_id: string | null;
   finance_card_id: string | null;
   finance_transfer_id: string | null;
+  finance_topic: "loans" | "payments" | null;
   finance_closes_on: string | null;
   schedule_revision: number;
   condition_key: string;
@@ -53,6 +54,7 @@ export type DeliveryClaim = {
   notification_id: string;
   reminder_id: string | null;
   finance_card_id: string | null;
+  finance_topic?: "loans" | "payments" | null;
   message: string;
   subscription_id: string;
   endpoint: string;
