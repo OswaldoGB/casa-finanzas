@@ -1,14 +1,11 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useSelectedLayoutSegments } from "next/navigation";
 
-/**
- * Anima solo al cambiar de ruta: el key reinicia la entrada en navegación,
- * mientras que los refrescos por server actions (mismo key) no animan.
- */
 export function PageTransition({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+  // Las modales interceptadas cambian la URL sin cambiar la página del slot children.
+  const pageKey = JSON.stringify(useSelectedLayoutSegments("children"));
   return (
-    <div key={pathname} className="page-arrival">{children}</div>
+    <div key={pageKey} className="page-arrival">{children}</div>
   );
 }
