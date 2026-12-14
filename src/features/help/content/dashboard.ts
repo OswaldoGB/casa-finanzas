@@ -10,7 +10,7 @@ export default {
       text: "Las tarjetas superiores resumen tu situación actual.",
       tips: [
         "**Patrimonio neto disponible**: suma tus cuentas y préstamos por cobrar y descuenta las reservas y la deuda de tarjeta. Cada cuota entra en el cálculo al llegar su corte.",
-        "**Patrimonio según pagos**: junto al patrimonio neto, muestra cuánto quedaría si las compras staged se reflejaran a medida que las pagas. El importe pendiente de esas compras aparece al lado.",
+        "**Compras staged**: el patrimonio de Inicio incorpora cada abono confirmado y cualquier saldo que siga pendiente al vencer el corte. Billetera sigue mostrando la deuda registrada y los abonos programados aparecen en Proyecciones.",
         "**Patrimonio después de deudas**: toma el patrimonio neto disponible y descuenta lo que debes en **Debo**.",
         "**Ingresos del mes** y **Gastos del mes**: solo cuentan movimientos publicados; los pendientes no suman hasta confirmarse.",
         "Debajo de los gastos verás el **Balance del mes**: en verde si ingresó más de lo que gastaste, en rojo si no.",

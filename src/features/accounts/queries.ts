@@ -56,14 +56,15 @@ export async function getPurchasePaymentOptions(cardId: string, transactionId: s
   ]);
   if (tracking.error || payments.error) return null;
   const track = tracking.data;
-  const [links, scheduled] = await Promise.all([
+  const [links, scheduled, deadline] = await Promise.all([
     track && supabase.from("card_purchase_track_payments")
       .select("card_payment_id,amount").eq("track_id", track.id),
     track?.staged && supabase.from("staged_purchase_plans")
       .select("id,planned_on,amount,account_id").eq("track_id", track.id)
       .order("planned_on"),
+    track?.staged && supabase.rpc("staged_purchase_due_on", { p_track_id: track.id }),
   ]);
-  if (links?.error || (scheduled && scheduled.error)) return null;
+  if (links?.error || (scheduled && scheduled.error) || (deadline && deadline.error)) return null;
   const applied = links?.data ?? [];
   const confirmed = new Set(applied.map((payment) => payment.card_payment_id));
   const plans = (scheduled ? scheduled.data ?? [] : [])
@@ -72,6 +73,7 @@ export async function getPurchasePaymentOptions(cardId: string, transactionId: s
     track: track ? { id: track.id, staged: track.staged } : null,
     paid: applied.map((payment) => Number(payment.amount)),
     plans,
+    dueOn: deadline ? deadline.data : null,
     payments: payments.data.map((payment) => ({
       id: payment.id,
       date: payment.date,

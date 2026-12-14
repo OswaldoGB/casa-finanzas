@@ -79,12 +79,14 @@ export default async function DashboardPage() {
     ...account,
     futureInstallments: data.futureInstallmentsByCard.get(account.id),
   }));
-  const worth =
+  const recordedWorth =
     Math.round((accountNetWorth(accountsForAvailableWorth) + pendingLoans + owedDebts) * 100) / 100;
   const stagedExposure = Math.round(accountsForAvailableWorth.reduce((total, account) => {
+    if (account.type !== "credit_card") return total;
     const debtIncluded = Math.max(0, account.balance - (account.futureInstallments ?? 0));
     return total + Math.round(Math.min(debtIncluded, staged.data?.[account.id] ?? 0) * 100);
   }, 0)) / 100;
+  const worth = (Math.round(recordedWorth * 100) + Math.round(stagedExposure * 100)) / 100;
   const monthlyNet = data.totals.income - data.totals.expense;
   const until = new Date(`${data.today}T00:00:00Z`);
   until.setUTCDate(until.getUTCDate() + 14);
@@ -288,12 +290,12 @@ export default async function DashboardPage() {
           <h2 className="font-semibold">Patrimonio y compras staged</h2>
           <dl className="mt-3 grid grid-cols-2 gap-3 tabular-nums">
             <div>
-              <dt className="text-muted-foreground text-xs">Patrimonio neto</dt>
-              <dd className="mt-1 text-lg font-semibold">{money.format(worth - owedDebts)}</dd>
+              <dt className="text-muted-foreground text-xs">Patrimonio con toda la deuda registrada</dt>
+              <dd className="mt-1 text-lg font-semibold">{money.format(recordedWorth - owedDebts)}</dd>
             </div>
             <div>
               <dt className="text-muted-foreground text-xs">Patrimonio según pagos</dt>
-              <dd className="mt-1 text-lg font-semibold">{money.format(worth - owedDebts + stagedExposure)}</dd>
+              <dd className="mt-1 text-lg font-semibold">{money.format(worth - owedDebts)}</dd>
             </div>
           </dl>
           <p className="text-muted-foreground mt-2 text-sm">Compras staged por cubrir: {money.format(stagedExposure)}</p>

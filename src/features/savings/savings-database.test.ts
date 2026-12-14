@@ -762,15 +762,44 @@ it("mantiene el gasto staged original y concilia el abono programado y un pago a
       [home, user, card, cat],
     );
     const track = (await db.query<{ id: string }>("select id from card_purchase_tracks where card_id=$1 and staged", [card])).rows[0].id;
-    const staged = async () => (await db.query<{ totals: Record<string, number> }>("select staged_purchase_totals() totals")).rows[0].totals[card] ?? 0;
+    const staged = async (today = "2026-12-05") => (await db.query<{ totals: Record<string, number> }>("select staged_purchase_totals_on($1) totals", [today])).rows[0].totals[card] ?? 0;
     expect(await staged()).toBe(50);
     const id = "00000000-0000-4000-8000-000000000081";
-    await db.query("select save_staged_purchase_plan($1,$2,$3,'2026-12-04',20)", [id, track, cash]);
+    const second = "00000000-0000-4000-8000-000000000083";
+    await db.exec("savepoint oversized_schedule");
+    await expect(db.query("select save_staged_purchase_schedule($1,$2,$3)", [
+      track, cash, JSON.stringify([
+        { id, date: "2026-12-04", amount: 20 },
+        { id: second, date: "2026-12-25", amount: 31 },
+      ]),
+    ])).rejects.toThrow("supera el saldo pendiente");
+    await db.exec("rollback to savepoint oversized_schedule");
+    expect((await db.query("select id from staged_purchase_plans where track_id=$1", [track])).rows).toEqual([]);
+    await db.exec("savepoint late_schedule");
+    await expect(db.query("select save_staged_purchase_plan($1,$2,$3,'2026-12-26',30)", [second, track, cash]))
+      .rejects.toThrow("dentro de la fecha de pago");
+    await db.exec("rollback to savepoint late_schedule");
+    await db.query("select save_staged_purchase_schedule($1,$2,$3)", [
+      track, cash, JSON.stringify([
+        { id, date: "2026-12-04", amount: 20 },
+        { id: second, date: "2026-12-25", amount: 30 },
+      ]),
+    ]);
     expect(await staged()).toBe(50);
     await db.query("select confirm_staged_purchase_plan($1,'2026-12-04')", [id]);
     await db.query("select confirm_staged_purchase_plan($1,'2026-12-04')", [id]);
     expect(await staged()).toBe(30);
-    expect((await db.query<{ rows: unknown[] }>("select project_staged_purchase_plans() rows")).rows[0].rows).toHaveLength(0);
+    expect(await staged("2026-12-24")).toBe(30);
+    expect(await staged("2026-12-25")).toBe(0);
+    await db.exec("savepoint bank_due_date");
+    await db.query(
+      "select upsert_card_statement(gen_random_uuid(),$1,'2026-12-07','2026-12-28',50)",
+      [card],
+    );
+    expect(await staged("2026-12-25")).toBe(30);
+    expect(await staged("2026-12-28")).toBe(0);
+    await db.exec("rollback to savepoint bank_due_date");
+    expect((await db.query<{ rows: unknown[] }>("select project_staged_purchase_plans() rows")).rows[0].rows).toHaveLength(1);
     const payment = "00000000-0000-4000-8000-000000000082";
     await db.query("select pay_credit_card_and_settle($1,$2,'2026-12-05',$3)", [payment,card,JSON.stringify([{account_id:cash,amount:30}])]);
     await db.query("select assign_existing_card_payment_to_purchase($1,$2,30)", [track,payment]);

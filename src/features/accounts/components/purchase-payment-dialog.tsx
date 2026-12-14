@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { ActionForm } from "@/features/projects/components/action-form";
 import { formatUSD } from "@/lib/format";
 import { applyExistingPurchasePayment, confirmStagedPurchasePlan, payTrackedPurchase, saveStagedPurchasePlan, setPurchaseStaged } from "../card-actions";
 import { purchasePaymentBalance } from "../purchase-payment-balance";
+import { stagedSchedule } from "../staged-schedule";
 import type { getPurchasePaymentOptions } from "../queries";
 
 type Options = NonNullable<Awaited<ReturnType<typeof getPurchasePaymentOptions>>>;
@@ -32,13 +33,15 @@ export function PurchasePaymentDialog({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("pay");
-  const { track, plans, paid, payments } = options;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const { track, plans, paid, payments, dueOn } = options;
   const { remaining, unplanned } = purchasePaymentBalance(purchase.amount, paid, plans.map((plan) => plan.amount));
   const planning = mode === "plan";
   const applying = mode === "apply";
   const max = planning ? unplanned : remaining;
   const canSubmit = max > 0 && (applying ? payments.length > 0 : accounts.length > 0)
-    && (mode !== "pay" || purchase.date <= today);
+    && (mode !== "pay" || purchase.date <= today)
+    && (!planning || (dueOn !== null && dueOn >= today));
 
   function finish() {
     setOpen(false);
@@ -53,9 +56,15 @@ export function PurchasePaymentDialog({
           {remaining > 0 ? "Abonar a esta compra" : "Ver estado de abonos"}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] min-w-0 overflow-y-auto overscroll-contain sm:max-w-lg">
+      <DialogContent
+        className="max-h-[calc(100svh-2rem)] min-w-0 overflow-y-auto overscroll-contain sm:max-w-lg"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          heading.current?.focus({ preventScroll: true });
+        }}
+      >
         <DialogHeader className="pr-8">
-          <DialogTitle>Abonos de la compra</DialogTitle>
+          <DialogTitle ref={heading} tabIndex={-1} className="outline-none">Abonos de la compra</DialogTitle>
           <DialogDescription className="break-words">{purchase.description || "Compra con tarjeta"}</DialogDescription>
         </DialogHeader>
         <dl className="bg-muted grid grid-cols-3 gap-2 rounded-lg p-3 text-xs sm:text-sm">
@@ -63,6 +72,7 @@ export function PurchasePaymentDialog({
           <div><dt>Abonado</dt><dd className="font-semibold">{formatUSD(purchase.amount - remaining)}</dd></div>
           <div><dt>Pendiente</dt><dd className="font-semibold">{formatUSD(remaining)}</dd></div>
         </dl>
+        {dueOn && <p className="text-muted-foreground">Fecha de pago del corte · <time dateTime={dueOn}>{dueOn}</time></p>}
         {remaining > 0 && !track?.staged && (
           <ActionForm action={setPurchaseStaged} label="Activar seguimiento de abonos" onSuccess={() => router.refresh()}>
             <input type="hidden" name="card_id" value={cardId} />
@@ -88,15 +98,15 @@ export function PurchasePaymentDialog({
               <ActionForm
                 key={mode}
                 action={planning ? saveStagedPurchasePlan : applying ? applyExistingPurchasePayment : payTrackedPurchase}
-                label={planning ? "Guardar abono programado" : applying ? "Aplicar pago" : "Registrar abono"}
+                label={planning ? "Guardar calendario" : applying ? "Aplicar pago" : "Registrar abono"}
                 onSuccess={finish}
               >
                 <input type="hidden" name="card_id" value={cardId} />
                 <input type="hidden" name="track_id" value={track.id} />
-                <label className="grid gap-1">
+                {planning && dueOn ? <ScheduleFields max={max} firstDate={purchase.date > today ? purchase.date : today} dueOn={dueOn} /> : <label className="grid gap-1">
                   Importe
                   <MoneyInput name="amount" min={0.01} max={max} defaultValue={max} required />
-                </label>
+                </label>}
                 {applying ? (
                   <label className="grid gap-1">
                     Pago de la tarjeta
@@ -107,10 +117,10 @@ export function PurchasePaymentDialog({
                   </label>
                 ) : (
                   <>
-                    <label className="grid gap-1">
-                      {planning ? "Fecha programada" : "Fecha real del pago"}
-                      <input type="date" name="date" min={purchase.date} max={planning ? undefined : today} defaultValue={purchase.date > today ? purchase.date : today} className={field} required />
-                    </label>
+                    {!planning && <label className="grid gap-1">
+                      Fecha real del pago
+                      <input type="date" name="date" min={purchase.date} max={today} defaultValue={today} className={field} required />
+                    </label>}
                     <label className="grid gap-1">
                       Cuenta de origen
                       <select name="account_id" className={field} defaultValue="" required>
@@ -122,7 +132,7 @@ export function PurchasePaymentDialog({
                 )}
                 <p className="text-muted-foreground text-xs">
                   {planning
-                    ? "Aparecerá en Proyecciones. Confirma el pago cuando lo hagas."
+                    ? "Los abonos confirmados afectan el patrimonio. Al vencimiento se incluye el saldo que siga pendiente."
                     : applying
                       ? "Se vincula un pago existente sin crear otro movimiento."
                       : "Crea un pago de tarjeta desde la cuenta elegida."}
@@ -131,7 +141,9 @@ export function PurchasePaymentDialog({
             ) : (
               <p className="text-muted-foreground">
                 {applying ? "No hay pagos de tarjeta registrados desde la fecha de compra."
-                  : planning && max === 0 ? "Todo el saldo pendiente ya está programado."
+                  : planning && !dueOn ? "Configura el corte y el día de pago de la tarjeta."
+                    : planning && dueOn && dueOn < today ? "El corte ya venció. Puedes registrar o aplicar un pago."
+                    : planning && max === 0 ? "Todo el saldo pendiente ya está programado."
                     : accounts.length === 0 ? "Necesitas una cuenta activa de efectivo, corriente o de ahorro."
                       : "Podrás registrar el pago a partir de la fecha de compra."}
               </p>
@@ -162,5 +174,40 @@ export function PurchasePaymentDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ScheduleFields({ max, firstDate, dueOn }: { max: number; firstDate: string; dueOn: string }) {
+  const [amount, setAmount] = useState(max);
+  const [date, setDate] = useState(firstDate);
+  const [count, setCount] = useState(1);
+  const schedule = stagedSchedule(amount, count, date, dueOn);
+  return (
+    <div className="space-y-3">
+      <label className="grid gap-1">
+        Total a programar
+        <MoneyInput name="amount" min={0.01} max={max} defaultValue={max} onChange={(event) => setAmount(event.target.valueAsNumber)} required />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1">
+          Número de abonos hasta el vencimiento
+          <input type="number" name="installments" min={1} max={36} className={field} value={count || ""} onChange={(event) => setCount(event.target.valueAsNumber)} required />
+        </label>
+        <label className="grid gap-1">
+          Fecha de la primera cuota
+          <input type="date" name="date" min={firstDate} max={dueOn} className={field} value={date} onChange={(event) => setDate(event.target.value)} required />
+        </label>
+      </div>
+      {schedule.length > 1 && (
+        <ol aria-label="Vista previa de cuotas" className="max-h-40 divide-y overflow-y-auto rounded-lg border px-3 tabular-nums">
+          {schedule.map((entry) => (
+            <li key={entry.date} className="flex justify-between gap-2 py-1.5">
+              <time dateTime={entry.date}>{entry.date}</time>
+              <strong>{formatUSD(entry.amount)}</strong>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }

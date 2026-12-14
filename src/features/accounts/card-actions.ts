@@ -10,6 +10,7 @@ import {
   cardStatementSchema,
 } from "./card-schemas";
 import { accountIdSchema } from "./schemas";
+import { stagedSchedule } from "./staged-schedule";
 
 export async function correctInstallmentFirstCut(_: FormState, form: FormData): Promise<FormState> {
   const { supabase } = await requireModule("accounts", "edit");
@@ -283,6 +284,21 @@ export async function saveStagedPurchasePlan(_: FormState, form: FormData): Prom
   if (!card.success || !track.success || !id.success ||
       (!remove && (!account.success || !date.success || !/^\d{1,12}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0)))
     return { error: "Revisa la fecha, el monto y la cuenta." };
+  const count = Number(form.get("installments") ?? 1);
+  if (!remove && count !== 1) {
+    const { data: dueOn, error: deadlineError } = await supabase.rpc("staged_purchase_due_on", { p_track_id: track.data });
+    if (deadlineError || !dueOn) return { error: "No se pudo determinar la fecha de pago del corte." };
+    const schedule = stagedSchedule(Number(amount), count, date.data!, dueOn);
+    if (schedule.length < 2) return { error: "Elige fechas e importes que permitan repartir las cuotas hasta el vencimiento." };
+    const { error } = await supabase.rpc("save_staged_purchase_schedule", {
+      p_track_id: track.data,
+      p_account_id: account.data!,
+      p_installments: schedule.map((installment) => ({ id: crypto.randomUUID(), ...installment })),
+    });
+    if (error) return { error: error.message };
+    refresh(card.data);
+    return { ok: "Calendario de cuotas guardado." };
+  }
   const { error } = await supabase.rpc("save_staged_purchase_plan", {
     p_id: id.data, p_track_id: track.data, p_account_id: account.data ?? null,
     p_planned_on: date.data ?? null, p_amount: remove ? null : Number(amount),

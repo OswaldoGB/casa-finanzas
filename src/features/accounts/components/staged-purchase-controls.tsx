@@ -54,6 +54,7 @@ export function StagedPurchaseControls({
             name="date"
             type="date"
             min={track.date}
+            max={track.due.date}
             defaultValue={plan?.planned_on ?? today}
             required
           />

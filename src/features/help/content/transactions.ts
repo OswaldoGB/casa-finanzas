@@ -74,7 +74,7 @@ export default {
     },
     {
       title: "Dejar una compra de tarjeta staged",
-      text: "Abre el detalle de un gasto con tarjeta y toca **Abonar a esta compra**. Activa el seguimiento si aún no lo hiciste. Desde la ventana puedes registrar un pago, programar y confirmar abonos, o aplicar un pago existente. La compra cuenta en gastos y deuda desde su fecha.",
+      text: "Abre el detalle de un gasto con tarjeta y toca **Abonar a esta compra**. Activa el seguimiento si aún no lo hiciste. En **Programar abono**, elige el importe, cuántos abonos quieres y la fecha del primero. El calendario termina como máximo en la fecha de pago del corte. En Inicio, cada pago confirmado afecta el patrimonio y el saldo impago se incluye al vencimiento.",
     },
   ],
 } satisfies Manual;

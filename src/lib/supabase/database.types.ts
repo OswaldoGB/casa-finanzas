@@ -168,6 +168,11 @@ type Overrides = {
   prepare_income_provisions: { Args: { p_household: string; p_today: string }; Returns: undefined };
 
   project_staged_purchase_plans: { Args: Record<never, never>; Returns: import("./database.generated").Json };
+  staged_purchase_due_on: { Args: { p_track_id: string }; Returns: string | null };
+  save_staged_purchase_schedule: {
+    Args: { p_track_id: string; p_account_id: string; p_installments: { id: string; date: string; amount: number }[] };
+    Returns: undefined;
+  };
   save_staged_purchase_plan: {
     Args: { p_id: string; p_track_id: string; p_account_id: string | null; p_planned_on: string | null; p_amount: number | null };
     Returns: string;
