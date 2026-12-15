@@ -7,19 +7,9 @@ import { canAccess } from "@/features/permissions/modules";
 import type { FormState } from "@/features/auth/schemas";
 import { formatUSD } from "@/lib/format";
 
-const uuid = z.string().uuid();
-const ruleSchema = z.object({
-  goal: uuid,
-  income: z.union([uuid, z.literal(""), z.literal("calendar")]),
-  starts: z.string().date(),
-  calculation: z.enum(["fixed", "percent", "target"]),
-  value: z.coerce.number().positive().multipleOf(0.01).max(999999999999.99),
-  priority: z.coerce.number().int().min(1).max(1000),
-  mode: z.enum(["confirm", "auto"]),
-  frequency: z.enum(["weekly", "biweekly", "monthly", "yearly", "early_payday", "semi_monthly"]).optional(),
-  uncapped: z.literal("on").optional(),
-});
+import { provisionRuleSchema } from "./provision-rule-schema";
 
+const uuid = z.string().uuid();
 export async function configureIncomeProvision(
   _: FormState,
   form: FormData,
@@ -30,7 +20,7 @@ export async function configureIncomeProvision(
   );
   if (!canAccess(profile.role, permissions, "transactions", "edit"))
     return { error: "Necesitas permiso para editar movimientos." };
-  const parsed = ruleSchema.safeParse(Object.fromEntries(form));
+  const parsed = provisionRuleSchema.extend({ goal: uuid }).safeParse(Object.fromEntries(form));
   if (!parsed.success)
     return { error: "Revisa la fecha, el importe y la prioridad." };
   const { goal, income, starts, calculation, value, priority, mode, frequency, uncapped } =

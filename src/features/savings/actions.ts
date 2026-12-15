@@ -6,6 +6,8 @@ import { requireModule } from "@/features/permissions/queries";
 import { canAccess } from "@/features/permissions/modules";
 import type { FormState } from "@/features/auth/schemas";
 import { goalSchema, goalOperationSchema, restartSchema } from "./schemas";
+import { provisionRuleSchema } from "./provision-rule-schema";
+
 function refresh() {
   for (const path of [
     "/savings",
@@ -22,8 +24,17 @@ export async function saveGoal(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const { supabase, profile } = await requireModule("savings", "edit");
-  const parsed = goalSchema.safeParse(Object.fromEntries(form));
+  const { supabase, profile, permissions } = await requireModule("savings", "edit");
+  const fields = Object.fromEntries(form);
+  const scheduled = !fields.id && fields.type === "provision" && Boolean(fields.income);
+  const rule = scheduled ? provisionRuleSchema.safeParse(fields) : undefined;
+  if (rule && !rule.success) return { error: "Revisa la fecha, el importe y la prioridad." };
+  if (rule?.data && !canAccess(profile.role, permissions, "transactions", "edit"))
+    return { error: "Necesitas permiso para editar movimientos." };
+  const parsed = goalSchema.safeParse({
+    ...fields,
+    ...(rule?.data?.uncapped ? { target_amount: rule.data.value } : {}),
+  });
   if (!parsed.success)
     return {
       error: parsed.error.issues[0].message,
@@ -32,6 +43,25 @@ export async function saveGoal(
   const id = form.get("id");
   if (id && !z.string().uuid().safeParse(id).success)
     return { error: "Meta inválida." };
+  if (rule?.data) {
+    const { income, starts, calculation, value, priority, mode, frequency, uncapped } = rule.data;
+    if (income === "calendar" && (!frequency || calculation === "percent"))
+      return { error: "Elige la frecuencia y una forma de calcular el aporte." };
+    const { error } = await supabase.rpc("create_scheduled_provision", {
+      p_fund: parsed.data,
+      p_rule_id: income === "calendar" ? null : income,
+      p_starts_on: starts,
+      p_calculation: calculation,
+      p_value: calculation === "target" ? 1 : value,
+      p_priority: priority,
+      p_automatic: mode === "auto",
+      p_frequency: income === "calendar" ? frequency ?? null : null,
+      p_uncapped: Boolean(uncapped),
+    });
+    if (error) return { error: error.message };
+    refresh();
+    return { ok: "Provisión creada con su programación." };
+  }
   const result =
     typeof id === "string" && id
       ? await supabase
@@ -53,7 +83,7 @@ export async function saveGoal(
   if (result.error || !result.data)
     return { error: result.error?.message ?? "No se pudo guardar la meta." };
   refresh();
-  return { ok: "Meta guardada." };
+  return { ok: parsed.data.type === "provision" ? "Provisión guardada." : "Meta guardada." };
 }
 
 export async function getProvisionHistory(goalId: string, from: number) {

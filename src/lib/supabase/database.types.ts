@@ -164,6 +164,10 @@ type Overrides = {
     Args: { p_goal_id: string; p_rule_id: string | null; p_starts_on: string | null; p_calculation: string | null; p_value: number | null; p_automatic: boolean; p_priority: number; p_frequency?: NonNullable<IncomeProvisionRule["frequency"]> };
     Returns: undefined;
   };
+  create_scheduled_provision: {
+    Args: Omit<Overrides["configure_income_provision_with_cap"]["Args"], "p_goal_id"> & { p_fund: import("./database.generated").Json };
+    Returns: string;
+  };
   configure_income_provision_with_cap: {
     Args: { p_goal_id: string; p_rule_id: string | null; p_starts_on: string; p_calculation: string; p_value: number; p_automatic: boolean; p_priority: number; p_frequency: IncomeProvisionRule["frequency"]; p_uncapped: boolean };
     Returns: undefined;

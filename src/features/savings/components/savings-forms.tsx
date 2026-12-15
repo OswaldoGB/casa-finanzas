@@ -15,6 +15,8 @@ import {
   searchExpenses,
   type ExpenseOption,
 } from "../actions";
+import { ProvisionScheduleFields } from "./income-provision-panel";
+import type { getSavings } from "../queries";
 import type { SavingsGoal } from "../schemas";
 import { formatUSD } from "@/lib/format";
 const field =
@@ -47,19 +49,25 @@ export function GoalForm({
   accounts,
   today,
   fixedType,
+  scheduleData,
 }: {
   goal?: SavingsGoal;
   accounts: { id: string; name: string }[];
   today: string;
   fixedType?: SavingsGoal["type"];
+  scheduleData?: Pick<Awaited<ReturnType<typeof getSavings>>, "incomeRules" | "provisionAvailable">;
 }) {
   const [state, action, pending] = useConfirmedAction(saveGoal, undefined);
   const [type, setType] = useState(goal?.type ?? fixedType ?? "goal");
-  const [cadence, setCadence] = useState<string>(goal?.cadence ?? (goal ? "" : "quincenal"));
+  const [cadence, setCadence] = useState<string>(goal?.cadence ?? (goal || scheduleData ? "" : "quincenal"));
   const [name, setName] = useState(goal?.name ?? "");
   const [color, setColor] = useState(goal?.color ?? "#10b981");
   const [icon, setIcon] = useState(goal?.icon ?? "piggy-bank");
   const [monthlyMode, setMonthlyMode] = useState(goal?.monthly_cycle_mode ?? "");
+  const [account, setAccount] = useState(goal?.account_id ?? "");
+  const [target, setTarget] = useState(String(goal?.target_amount ?? ""));
+  const [targetDate, setTargetDate] = useState(goal?.target_date ?? "");
+  const [uncapped, setUncapped] = useState(false);
   const scheduled = type === "provision" && cadence !== "";
   const prefix = goal?.id ?? "new-goal";
   const choices =
@@ -133,7 +141,7 @@ export function GoalForm({
             <option value="">Sin calendario, cuando yo quiera</option>
           </select>
           <span className="text-muted-foreground text-xs">
-            Para que la app aparte dinero en esas fechas, configura una regla en Provisiones y selecciona «Apartar automáticamente».
+            {scheduleData ? "Calendario para sugerir aportes. Configura los aportes recurrentes abajo." : "Para apartar automáticamente, configura una regla en Provisiones."}
           </span>
         </label>
       )}
@@ -149,7 +157,7 @@ export function GoalForm({
         </label>
       )}
       <input type="hidden" name="cycle_start" value={goal?.cycle_start ?? today} />
-      <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-target`}>
+      {!uncapped && <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-target`}>
         Objetivo (USD)
         <MoneyInput
           id={`${prefix}-target`}
@@ -160,10 +168,11 @@ export function GoalForm({
           step="0.01"
           inputMode="decimal"
           required
-          defaultValue={goal?.target_amount}
+          value={target}
+          onChange={(event) => setTarget(event.target.value)}
           className={field}
         />
-      </label>
+      </label>}
       <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-date`}>
         {scheduled ? "¿Para cuándo lo vas a necesitar?" : "Fecha objetivo (opcional)"}
         <input
@@ -172,7 +181,8 @@ export function GoalForm({
           type="date"
           required={scheduled}
           min={scheduled ? today : undefined}
-          defaultValue={goal?.target_date ?? ""}
+          value={targetDate}
+          onChange={(event) => setTargetDate(event.target.value)}
           className={field}
         />
       </label>
@@ -181,7 +191,11 @@ export function GoalForm({
         <select
           id={`${prefix}-account`}
           name="account_id"
-          defaultValue={goal?.account_id ?? ""}
+          value={account}
+          onChange={(event) => {
+            setAccount(event.target.value);
+            setUncapped(false);
+          }}
           className={field}
         >
           <option value="">Apartado virtual</option>
@@ -225,6 +239,18 @@ export function GoalForm({
           </select>
         </label>
       </div>
+      {scheduleData && (
+        <fieldset className="grid gap-3 rounded-xl border p-3 text-sm">
+          <legend className="px-1 font-medium">Programar aportes</legend>
+          <ProvisionScheduleFields
+            key={account}
+            today={today}
+            data={scheduleData}
+            goal={{ account_id: account || null, target_amount: Number(target), target_date: targetDate || null, balance: 0 }}
+            onUncappedChange={setUncapped}
+          />
+        </fieldset>
+      )}
       <Feedback state={state} />
       <button className={button} disabled={pending}>
         {pending
