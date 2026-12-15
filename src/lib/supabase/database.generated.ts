@@ -2869,7 +2869,7 @@ export type Database = {
         | "reminders";
       payment_method_type: "cash" | "debit" | "credit" | "transfer" | "other";
       permission_level: "none" | "view" | "edit";
-      recurring_frequency: "weekly" | "biweekly" | "monthly" | "yearly" | "early_payday";
+      recurring_frequency: "weekly" | "biweekly" | "monthly" | "yearly" | "early_payday" | "semi_monthly";
       recurring_mode: "auto" | "confirm";
       transaction_status: "pending" | "posted";
       transaction_type:
@@ -3036,7 +3036,7 @@ export const Constants = {
       ],
       payment_method_type: ["cash", "debit", "credit", "transfer", "other"],
       permission_level: ["none", "view", "edit"],
-      recurring_frequency: ["weekly", "biweekly", "monthly", "yearly", "early_payday"],
+      recurring_frequency: ["weekly", "biweekly", "monthly", "yearly", "early_payday", "semi_monthly"],
       recurring_mode: ["auto", "confirm"],
       transaction_status: ["pending", "posted"],
       transaction_type: [

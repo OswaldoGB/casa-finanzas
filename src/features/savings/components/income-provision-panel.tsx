@@ -53,8 +53,8 @@ export function IncomeProvisionPanel({
     nextDate = rule?.frequency === frequency && rule.starts_on === startDate
       ? rule.next_date ?? undefined
       : startDate;
-    if (nextDate && nextDate === startDate && frequency === "early_payday" && /^\d{4}-\d{2}-\d{2}$/.test(startDate))
-      nextDate = firstEarlyPayday(startDate);
+    if (nextDate === startDate && (frequency === "early_payday" || frequency === "semi_monthly") && /^\d{4}-\d{2}-\d{2}$/.test(startDate))
+      nextDate = firstEarlyPayday(startDate, frequency);
   }
   const amount = Number(value);
   const preview = nextDate && startDate && (calendar || next?.is_active) &&
@@ -150,6 +150,7 @@ export function IncomeProvisionPanel({
                     <option value="weekly">Semanal</option>
                     <option value="biweekly">Cada 14 días</option>
                     <option value="monthly">Mensual</option>
+                    <option value="semi_monthly">El 15 y el último día del mes</option>
                     <option value="early_payday">Quincena anticipada</option>
                     <option value="yearly">Anual</option>
                   </select>

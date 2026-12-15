@@ -1,5 +1,5 @@
 export type RecurrenceFrequency =
-  "weekly" | "biweekly" | "monthly" | "yearly" | "early_payday";
+  "weekly" | "biweekly" | "monthly" | "yearly" | "early_payday" | "semi_monthly";
 
 function parseDate(value: string): Date {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new RangeError("Invalid date");
@@ -21,14 +21,14 @@ function dateAt(year: number, month: number, day: number): Date {
   return result;
 }
 
-export function firstEarlyPayday(startDate: string): string {
+export function firstEarlyPayday(startDate: string, frequency: "early_payday" | "semi_monthly" = "early_payday"): string {
   const start = parseDate(startDate);
   const previousDay = new Date(start);
   previousDay.setUTCDate(start.getUTCDate() - 1);
   return nextRecurringDate(
     previousDay.toISOString().slice(0, 10),
     startDate,
-    "early_payday",
+    frequency,
     1,
   );
 }
@@ -44,18 +44,20 @@ export function nextRecurringDate(
   const current = parseDate(currentDate);
   const anchor = parseDate(startDate);
 
-  if (frequency === "early_payday") {
+  if (frequency === "early_payday" || frequency === "semi_monthly") {
     const year = current.getUTCFullYear();
     const month = current.getUTCMonth();
     const day = current.getUTCDate();
-    const penultimate = dateAt(year, month + 1, 31).getUTCDate() - 1;
-    const index = interval + (day < 14 ? -1 : day < penultimate ? 0 : 1);
+    const offset = frequency === "early_payday" ? 1 : 0;
+    const midMonth = 15 - offset;
+    const endOfMonth = dateAt(year, month + 1, 31).getUTCDate() - offset;
+    const index = interval + (day < midMonth ? -1 : day < endOfMonth ? 0 : 1);
     const target = dateAt(
       year,
       month + Math.floor(index / 2) + 1,
-      index % 2 === 0 ? 14 : 31,
+      index % 2 === 0 ? midMonth : 31,
     );
-    if (index % 2 !== 0) target.setUTCDate(target.getUTCDate() - 1);
+    if (index % 2 !== 0) target.setUTCDate(target.getUTCDate() - offset);
     current.setTime(target.getTime());
   } else if (frequency === "weekly" || frequency === "biweekly") {
     current.setUTCDate(

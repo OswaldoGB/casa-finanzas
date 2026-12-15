@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { firstEarlyPayday, nextRecurringDate } from "./recurrence";
 
+it("programa el 15 y fin de mes, incluido febrero bisiesto", () => {
+  expect(firstEarlyPayday("2027-02-16", "semi_monthly")).toBe("2027-02-28");
+  expect(nextRecurringDate("2028-02-15", "2028-01-15", "semi_monthly", 1)).toBe("2028-02-29");
+  expect(nextRecurringDate("2027-12-31", "2027-01-15", "semi_monthly", 1)).toBe("2028-01-15");
+});
+
 describe("nextRecurringDate", () => {
   it("advances weekly and biweekly dates by the requested interval", () => {
     expect(nextRecurringDate("2026-09-27", "2026-09-27", "weekly", 2)).toBe(

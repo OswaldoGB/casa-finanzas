@@ -1048,6 +1048,31 @@ it("prepara provisiones de calendario sin ingresos y conserva una ocurrencia por
   } finally { await db.exec("rollback"); }
 });
 
+it("aparta el 15 y al cierre del mes para una provisión automática", async () => {
+  await db.exec("begin");
+  try {
+    const { rows: [bank] } = await db.query<{ id: string }>(
+      "insert into accounts(household_id,created_by,name,type,opening_balance) values ($1,$2,'Cuenta quincenal','cash',100) returning id",
+      [home, user],
+    );
+    const { rows: [fund] } = await db.query<{ id: string }>(
+      "insert into savings_goals(household_id,created_by,name,type,target_amount,account_id) values ($1,$2,'Provisión quincenal','provision',100,$3) returning id",
+      [home, user, bank.id],
+    );
+    await db.query("select configure_income_provision($1,null,'2027-01-16','fixed',10,true,1,'semi_monthly')", [fund.id]);
+    await db.query("select prepare_income_provisions($1,'2027-02-28')", [home]);
+    await db.query("select prepare_income_provisions($1,'2027-02-28')", [home]);
+    expect((await db.query(
+      "select scheduled_on::text,applied::text from income_provision_entries where goal_id=$1 order by scheduled_on",
+      [fund.id],
+    )).rows).toEqual([
+      { scheduled_on: "2027-01-31", applied: "10.00" },
+      { scheduled_on: "2027-02-15", applied: "10.00" },
+      { scheduled_on: "2027-02-28", applied: "10.00" },
+    ]);
+  } finally { await db.exec("rollback"); }
+});
+
 it("crea una sola meta desde el proyecto aunque la solicitud se repita", async () => {
   await db.exec("begin");
   try {

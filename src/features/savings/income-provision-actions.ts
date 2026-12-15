@@ -16,7 +16,7 @@ const ruleSchema = z.object({
   value: z.coerce.number().positive().multipleOf(0.01).max(999999999999.99),
   priority: z.coerce.number().int().min(1).max(1000),
   mode: z.enum(["confirm", "auto"]),
-  frequency: z.enum(["weekly", "biweekly", "monthly", "yearly", "early_payday"]).optional(),
+  frequency: z.enum(["weekly", "biweekly", "monthly", "yearly", "early_payday", "semi_monthly"]).optional(),
 });
 
 export async function configureIncomeProvision(
