@@ -120,7 +120,7 @@ export function GoalForm({
       </label>}
       {type === "provision" && (
         <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-cadence`}>
-          ¿Cada cuándo apartas?
+          Frecuencia prevista de la provisión
           <select
             id={`${prefix}-cadence`}
             name="cadence"
@@ -132,6 +132,9 @@ export function GoalForm({
             <option value="mensual">Cada mes (fin de mes)</option>
             <option value="">Sin calendario, cuando yo quiera</option>
           </select>
+          <span className="text-muted-foreground text-xs">
+            Para que la app aparte dinero en esas fechas, configura una regla en Provisiones y selecciona «Apartar automáticamente».
+          </span>
         </label>
       )}
       {type === "provision" && cadence === "mensual" && (

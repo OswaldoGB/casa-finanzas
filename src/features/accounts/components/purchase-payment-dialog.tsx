@@ -38,6 +38,11 @@ export function PurchasePaymentDialog({
   const heading = useRef<HTMLHeadingElement>(null);
   const { track, plans, paid, payments, dueOn } = options;
   const { remaining, unplanned } = purchasePaymentBalance(purchase.amount, paid, plans.map((plan) => plan.amount));
+  const scheduledThroughToday = Math.min(
+    Math.round(remaining * 100),
+    plans.reduce((total, plan) =>
+      plan.fixed && plan.planned_on <= today ? total + Math.round(plan.amount * 100) : total, 0),
+  ) / 100;
   const planning = mode === "plan";
   const applying = mode === "apply";
   const max = planning ? unplanned : remaining;
@@ -74,9 +79,17 @@ export function PurchasePaymentDialog({
         </DialogHeader>
         <dl className="bg-muted grid grid-cols-3 gap-2 rounded-lg p-3 text-xs sm:text-sm">
           <div><dt>Compra</dt><dd className="font-semibold">{formatUSD(purchase.amount)}</dd></div>
-          <div><dt>Abonado</dt><dd className="font-semibold">{formatUSD(purchase.amount - remaining)}</dd></div>
-          <div><dt>Pendiente</dt><dd className="font-semibold">{formatUSD(remaining)}</dd></div>
+          <div><dt>Pagos registrados</dt><dd className="font-semibold">{formatUSD(purchase.amount - remaining)}</dd></div>
+          <div><dt>Pendiente de pagar</dt><dd className="font-semibold">{formatUSD(remaining)}</dd></div>
         </dl>
+        {track?.staged && plans.length > 0 && (
+          <div className="text-muted-foreground space-y-1 text-xs">
+            <p>Programado: <strong>{formatUSD(remaining - unplanned)}</strong> · Sin programar: <strong>{formatUSD(unplanned)}</strong></p>
+            {scheduledThroughToday > 0 && (
+              <p>Cuotas con débito al patrimonio hasta hoy: <strong>{formatUSD(scheduledThroughToday)}</strong>. Siguen pendientes de pagar hasta que registres el pago.</p>
+            )}
+          </div>
+        )}
         {dueOn && <p className="text-muted-foreground">Fecha de pago del corte · <time dateTime={dueOn}>{dueOn}</time></p>}
         {remaining > 0 && !track?.staged && (
           <ActionForm action={setPurchaseStaged} label="Activar seguimiento de abonos" onSuccess={() => router.refresh()}>
