@@ -46,6 +46,7 @@ export function IncomeProvisionPanel({
   const [frequency, setFrequency] = useState<RecurrenceFrequency>(rule?.frequency ?? "monthly");
   const [startDate, setStartDate] = useState(rule?.starts_on ?? today);
   const [value, setValue] = useState(String(rule?.value ?? ""));
+  const [uncapped, setUncapped] = useState(rule?.uncapped ?? false);
   const calendar = income === "calendar";
   const next = choices.find((choice) => choice.id === income);
   let nextDate = next?.next_run_date;
@@ -63,7 +64,7 @@ export function IncomeProvisionPanel({
         first: nextDate, starts: startDate, anchor: next?.start_date ?? startDate,
         end: next?.end_date ?? null, frequency: next?.frequency ?? frequency,
         interval: next?.interval_count ?? 1, calculation, value: amount,
-        missing: goal.target_amount - goal.balance, targetDate: goal.target_date,
+        missing: uncapped && calculation === "fixed" ? Infinity : goal.target_amount - goal.balance, targetDate: goal.target_date,
         income: next?.amount ?? null,
         available: goal.account_id ? data.provisionAvailable[goal.account_id] : undefined,
       })
@@ -201,6 +202,15 @@ export function IncomeProvisionPanel({
                   <option value="auto">Apartar automáticamente</option>
                 </select>
               </label>
+              {calculation === "fixed" && (
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" name="uncapped" checked={uncapped} onChange={(event) => setUncapped(event.target.checked)} className="mt-1" />
+                  <span>
+                    <span className="block font-medium">Sin tope</span>
+                    <span className="text-muted-foreground text-xs">Sigue apartando el monto fijo en cada fecha aunque el fondo haya alcanzado su objetivo.</span>
+                  </span>
+                </label>
+              )}
               <label className="grid gap-1">
                 Prioridad (1 se procesa primero)
                 <input

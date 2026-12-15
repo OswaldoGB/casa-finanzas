@@ -1090,6 +1090,11 @@ it("registra aportes automáticos a una provisión virtual hasta alcanzar su obj
       { scheduled_on: "2027-02-15", amount: "20.00", account_id: null, destination_account_id: null },
       { scheduled_on: "2027-02-28", amount: "5.00", account_id: null, destination_account_id: null },
     ]);
+    await db.query("select configure_income_provision_with_cap($1,null,'2027-02-15','fixed',20,true,1,'semi_monthly',true)", [fund.id]);
+    await db.query("select prepare_income_provisions($1,'2027-03-31')", [home]);
+    await db.query("select prepare_income_provisions($1,'2027-03-31')", [home]);
+    expect((await db.query("select scheduled_on::text,applied::text from income_provision_entries where goal_id=$1 and scheduled_on>='2027-03-01' order by scheduled_on", [fund.id])).rows)
+      .toEqual([{ scheduled_on: "2027-03-15", applied: "20.00" }, { scheduled_on: "2027-03-31", applied: "20.00" }]);
   } finally {
     await db.exec("rollback");
   }

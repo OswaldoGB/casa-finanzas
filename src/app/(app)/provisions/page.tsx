@@ -49,7 +49,7 @@ export default async function ProvisionsPage() {
       first, starts: rule.starts_on > data.today ? rule.starts_on : data.today,
       anchor: income?.start_date ?? rule.starts_on, end: income?.end_date ?? null,
       frequency, interval: income?.interval_count ?? 1, calculation: rule.calculation,
-      value: rule.value, missing: fund.target_amount - fund.balance, targetDate: fund.target_date,
+      value: rule.value, missing: rule.uncapped ? Infinity : fund.target_amount - fund.balance, targetDate: fund.target_date,
       income: income?.amount ?? null, available: undefined,
       through: first > through ? first : through,
     }).map(({ date, requested }) => ({
@@ -142,6 +142,7 @@ export default async function ProvisionsPage() {
         <div className="grid items-start gap-4 md:grid-cols-2">
           {funds.map((fund) => {
             const FundIcon = fundIcons.get(fund.icon) ?? PiggyBank;
+            const uncapped = data.provisionRules.some((rule) => rule.goal_id === fund.id && rule.uncapped);
             const next = schedule.find((entry) => entry.fund.id === fund.id);
             const spent = data.goalExpenses
               .filter((expense) => expense.goalId === fund.id && expense.date.startsWith(month))
@@ -161,9 +162,9 @@ export default async function ProvisionsPage() {
                     <p className="text-xl font-semibold tabular-nums">{formatUSD(fund.balance)}</p>
                   </div>
                 </header>
-                <progress className="accent-primary block h-2 w-full" max={fund.target_amount} value={Math.max(0, Math.min(fund.target_amount, fund.balance))} aria-label={`Reserva de ${fund.name}`} />
+                {!uncapped && <progress className="accent-primary block h-2 w-full" max={fund.target_amount} value={Math.max(0, Math.min(fund.target_amount, fund.balance))} aria-label={`Reserva de ${fund.name}`} />}
                 <dl className="grid grid-cols-2 gap-3 border-b pb-3 text-xs tabular-nums sm:grid-cols-3">
-                  <div><dt className="text-muted-foreground">Objetivo</dt><dd className="mt-1 font-semibold">{formatUSD(fund.target_amount)}</dd></div>
+                  <div><dt className="text-muted-foreground">Tope de aportes</dt><dd className="mt-1 font-semibold">{uncapped ? "Sin tope" : formatUSD(fund.target_amount)}</dd></div>
                   <div><dt className="text-muted-foreground">Gastado este mes</dt><dd className="mt-1 font-semibold">{formatUSD(spent)}</dd></div>
                   <div><dt className="text-muted-foreground">Próximo aporte</dt><dd className="mt-1 font-semibold">{next ? `${dateLabel(next.date)} · ${formatUSD(next.amount)}` : "Sin fecha prevista"}</dd></div>
                 </dl>
