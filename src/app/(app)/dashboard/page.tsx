@@ -236,7 +236,7 @@ export default async function DashboardPage() {
           </h2>
           <div className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
             <span>Disponible: {money.format(funds.available)}</span>
-            <span>Apartado en cuentas: {money.format(funds.reserved)}</span>
+            <span>Total apartado: {money.format(funds.reserved)}</span>
             <span>Tarjetas: {money.format(cardDebt)}</span>
           </div>
           <p className="text-muted-foreground mt-2 text-xs">El disponible descuenta metas vinculadas a efectivo y cuentas bancarias; los apartados virtuales no están asociados a una cuenta.</p>

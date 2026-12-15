@@ -185,7 +185,7 @@ export default async function ProvisionsPage() {
                     )}
                   </div>
                 )}
-                {fund.account_id && <IncomeProvisionPanel goal={fund} data={data} today={data.today} />}
+                <IncomeProvisionPanel goal={fund} data={data} today={data.today} />
                 <ProvisionHistory id={fund.id} canOperate={data.canOperate} />
                 {data.canEdit && (
                   <details className="rounded-xl border px-3 py-2">

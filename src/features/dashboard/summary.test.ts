@@ -25,6 +25,13 @@ describe("dashboard summary", () => {
     ).toBe(250);
   });
 
+  it("descuenta la provisión virtual del disponible sin reducir el saldo de la cuenta", () => {
+    const accounts = [{ id: "bank", type: "savings", balance: 100 }];
+    expect(spendableBalance(accounts, [{ account_id: null, type: "provision", balance: 20 }]))
+      .toEqual({ liquid: 100, reserved: 20, available: 80 });
+    expect(accountNetWorth(accounts)).toBe(100);
+  });
+
   it.each([
     { cash: 1000, balance: 650, futureInstallments: 600, worth: 950 },
     { cash: 1000, balance: 650, futureInstallments: 500, worth: 850 },

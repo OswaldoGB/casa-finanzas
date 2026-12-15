@@ -9,12 +9,15 @@ export function availableNetWorth(worth: number, reserved: number) {
 
 export function spendableBalance(
   accounts: readonly (AccountBalance & { id: string })[],
-  goals: readonly { account_id: string | null; balance: number }[],
+  goals: readonly { account_id: string | null; balance: number; type?: string }[],
 ) {
   const liquidAccounts = accounts.filter((account) => ["cash", "checking", "savings"].includes(account.type));
   const ids = new Set(liquidAccounts.map((account) => account.id));
   const liquid = liquidAccounts.reduce((sum, account) => sum + decimalToCents(account.balance), 0);
-  const reserved = goals.reduce((sum, goal) => sum + (goal.account_id && ids.has(goal.account_id) ? decimalToCents(goal.balance) : 0), 0);
+  const reserved = goals.reduce((sum, goal) => {
+    const isReserved = goal.account_id ? ids.has(goal.account_id) : goal.type === "provision";
+    return sum + (isReserved ? decimalToCents(goal.balance) : 0);
+  }, 0);
   return { liquid: liquid / 100, reserved: reserved / 100, available: (liquid - reserved) / 100 };
 }
 

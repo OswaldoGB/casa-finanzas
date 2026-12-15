@@ -121,7 +121,7 @@ export function IncomeProvisionPanel({
               }}
             >
               <option value="">Sin programación</option>
-              {goal.account_id && <option value="calendar">En fechas programadas</option>}
+              <option value="calendar">En fechas programadas</option>
               {choices.map((choice) => (
                 <option key={choice.id} value={choice.id}>
                   Al recibir {choice.name}

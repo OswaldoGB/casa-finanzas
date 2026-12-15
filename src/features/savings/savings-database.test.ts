@@ -1073,6 +1073,28 @@ it("aparta el 15 y al cierre del mes para una provisión automática", async () 
   } finally { await db.exec("rollback"); }
 });
 
+it("registra aportes automáticos a una provisión virtual hasta alcanzar su objetivo", async () => {
+  await db.exec("begin");
+  try {
+    const { rows: [fund] } = await db.query<{ id: string }>(
+      "insert into savings_goals(household_id,created_by,name,type,target_amount) values ($1,$2,'Fondo virtual','provision',25) returning id",
+      [home, user],
+    );
+    await db.query("select configure_income_provision($1,null,'2027-02-15','fixed',20,true,1,'semi_monthly')", [fund.id]);
+    await db.query("select prepare_income_provisions($1,'2027-02-28')", [home]);
+    await db.query("select prepare_income_provisions($1,'2027-02-28')", [home]);
+    expect((await db.query(
+      "select e.scheduled_on::text,t.amount::text,t.account_id,t.destination_account_id from income_provision_entries e join income_provision_movements m on m.entry_id=e.id join transactions t on t.id=m.contribution_id where e.goal_id=$1 order by e.scheduled_on",
+      [fund.id],
+    )).rows).toEqual([
+      { scheduled_on: "2027-02-15", amount: "20.00", account_id: null, destination_account_id: null },
+      { scheduled_on: "2027-02-28", amount: "5.00", account_id: null, destination_account_id: null },
+    ]);
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
 it("crea una sola meta desde el proyecto aunque la solicitud se repita", async () => {
   await db.exec("begin");
   try {
