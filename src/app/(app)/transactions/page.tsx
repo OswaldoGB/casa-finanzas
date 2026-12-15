@@ -10,6 +10,7 @@ import { ConfirmScheduledMovement } from "@/features/transactions/components/con
 import {
   getTransactionOptions,
   getTransactions,
+  getStagedPatrimonyMovements,
   type Filters,
 } from "@/features/transactions/queries";
 
@@ -68,9 +69,10 @@ export default async function TransactionsPage({
     if (next > 1) params.set("page", String(next));
     return params.size ? `/transactions?${params}` : "/transactions";
   }
-  const [{ transactions, hasNextPage }, options] = await Promise.all([
+  const [{ transactions, hasNextPage }, options, patrimony] = await Promise.all([
     getTransactions(filters, page),
     getTransactionOptions(),
+    page === 1 ? getStagedPatrimonyMovements(filters) : [],
   ]);
   const categories = new Map(options.categories.map((item) => [item.id, item]));
   const members = new Map(
@@ -97,6 +99,39 @@ export default async function TransactionsPage({
           </div>
         )}
       </header>
+      {patrimony.length > 0 && (
+        <section aria-labelledby="patrimony-movements-title" className="bg-card rounded-2xl border">
+          <header className="border-b px-4 py-3">
+            <h2 id="patrimony-movements-title" className="font-semibold">Débitos al patrimonio</h2>
+            <p className="text-muted-foreground mt-1 text-xs">Cuotas programadas que ya se reflejaron en Inicio. La tarjeta y las cuentas se actualizan al registrar el pago.</p>
+          </header>
+          <ul className="divide-y">
+            {patrimony.map((row) => (
+              <li key={row.plan_id}>
+                <details className="px-4 py-3">
+                  <summary className="cursor-pointer text-sm">
+                    <span className="inline-flex w-[calc(100%-1.25rem)] items-start justify-between gap-2 align-top">
+                      <span className="min-w-0">
+                        <span className="block break-words font-medium">{row.description || "Compra con tarjeta"}</span>
+                        <span className="text-muted-foreground block text-xs">Cuota staged · {row.booked_on} · {row.card_name}</span>
+                      </span>
+                      <strong className="text-destructive shrink-0 tabular-nums">−{money.format(row.amount)}</strong>
+                    </span>
+                  </summary>
+                  <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                    <dt>Compra original</dt><dd>{row.purchase_on} · {money.format(row.purchase_amount)}</dd>
+                    <dt>Fecha del débito previsto</dt><dd>{row.booked_on}</dd>
+                    <dt>Tarjeta</dt><dd>{row.card_name}</dd>
+                    {row.source_name && <><dt>Cuenta prevista para el pago</dt><dd>{row.source_name}</dd></>}
+                    {row.due_on && <><dt>Fecha de pago del corte</dt><dd>{row.due_on}</dd></>}
+                  </dl>
+                  <Link href={`/transactions/${row.purchase_id}`} scroll={false} className="text-primary mt-3 inline-block text-sm underline">Ver compra y abonos</Link>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ExportButtons target="transactions" />
       <FilterPanel>
         <Form
@@ -312,7 +347,7 @@ export default async function TransactionsPage({
                             <span
                               className={`rounded-full px-1.5 py-0.5 font-medium ${item.type === "income" || item.type === "loan_repayment" ? "bg-income/15 text-income" : item.type === "expense" ? "bg-destructive/15 text-destructive" : item.type === "loan_out" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"}`}
                             >
-                              {label[item.type]}
+                              {item.isProvision ? "Provisión" : label[item.type]}
                             </span>
                             {item.isStaged && (
                               <span className="bg-primary/15 text-primary rounded-full px-1.5 py-0.5 font-medium">Staged</span>
@@ -345,9 +380,9 @@ export default async function TransactionsPage({
                               />
                             )}
                           <span
-                            className={`text-sm font-semibold tabular-nums ${item.type === "income" || item.type === "loan_repayment" ? "text-income" : item.type === "expense" ? "text-destructive" : item.type === "loan_out" ? "text-warning" : "text-info"}`}
+                            className={`text-sm font-semibold tabular-nums ${item.type === "income" || item.type === "loan_repayment" ? "text-income" : item.type === "expense" || item.isProvision ? "text-destructive" : item.type === "loan_out" ? "text-warning" : "text-info"}`}
                           >
-                            {item.type === "expense" || item.type === "loan_out"
+                            {item.type === "expense" || item.type === "loan_out" || item.isProvision
                               ? "−"
                               : item.type === "income" ||
                                   item.type === "loan_repayment"

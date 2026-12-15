@@ -171,13 +171,26 @@ export async function TransactionDetail({
       )}
       <dl className="bg-card grid grid-cols-2 gap-3 rounded-xl border p-4 text-sm">
         <dt>Tipo</dt>
-        <dd>{transactionTypeLabel(transaction.type)}</dd>
+        <dd>{result.provision ? "Aporte a provisión" : transactionTypeLabel(transaction.type)}</dd>
         <dt>Monto</dt>
         <dd>{formatUSD(Number(transaction.amount))}</dd>
         <dt>Fecha</dt>
         <dd>{transaction.date}</dd>
         <dt>Descripción</dt>
         <dd>{transaction.description}</dd>
+        {result.provision && (
+          <>
+            <dt>Fondo de provisión</dt><dd>{result.provision.goal_name}</dd>
+            {result.provision.account_name && <><dt>Cuenta vinculada</dt><dd>{result.provision.account_name}</dd></>}
+            {result.provision.scheduled_on && <><dt>Fecha programada</dt><dd>{result.provision.scheduled_on}</dd></>}
+            <dt>Origen del aporte</dt>
+            <dd>{result.provision.income_id ? (
+              <Link href={`/transactions/${result.provision.income_id}`} scroll={false} className="text-primary underline">
+                {result.provision.income_description || "Ver ingreso vinculado"}
+              </Link>
+            ) : result.provision.scheduled_on ? "Calendario de provisiones" : "Aporte a la provisión"}</dd>
+          </>
+        )}
         {repayment && (
           <>
             <dt>Préstamo original</dt>

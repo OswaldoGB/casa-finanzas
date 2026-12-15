@@ -83,6 +83,20 @@ export async function getTransactionOptions() {
 
 export const transactionsPageSize = 50;
 
+export async function getStagedPatrimonyMovements(filters: Filters) {
+  if (filters.type || filters.status || filters.category || filters.method || filters.user || filters.project || filters.q)
+    return [];
+  const { supabase, profile, permissions } = await requireModule("transactions");
+  if (!canAccess(profile.role, permissions, "accounts", "view")) return [];
+  const { data, error } = await supabase.rpc("staged_patrimony_movements", {
+    p_from: /^\d{4}-\d{2}-\d{2}$/.test(filters.from ?? "") ? filters.from : undefined,
+    p_to: /^\d{4}-\d{2}-\d{2}$/.test(filters.to ?? "") ? filters.to : undefined,
+    p_account: transactionIdSchema.safeParse(filters.account).data,
+  });
+  if (error) throw new Error("No se pudieron cargar los ajustes del patrimonio.");
+  return data;
+}
+
 export async function getTransactions(filters: Filters = {}, page = 1) {
   const offset = (page - 1) * transactionsPageSize;
   const { supabase, profile } = await requireModule("transactions");
@@ -131,7 +145,10 @@ export async function getTransactions(filters: Filters = {}, page = 1) {
   // Préstamos y abonos: descripción armada con la persona, la fecha y los ítems.
   const loanIds = [...new Set(transactions.flatMap((t) => (t.loan_id ? [t.loan_id] : [])))];
   const expenseIds = transactions.filter((item) => item.type === "expense" && item.status === "posted").map((item) => item.id);
-  const [[loans, loanItems], staged] = await Promise.all([
+  const goalIds = [...new Set(transactions.flatMap((item) =>
+    item.type === "goal_contribution" && item.savings_goal_id ? [item.savings_goal_id] : [],
+  ))];
+  const [[loans, loanItems], staged, provisions] = await Promise.all([
     loanIds.length ? Promise.all([
         supabase.from("loans").select("id,debtor,direction,date,notes").in("id", loanIds),
         supabase.from("loan_purchase_items").select("loan_id,name,quantity").in("loan_id", loanIds),
@@ -139,8 +156,12 @@ export async function getTransactions(filters: Filters = {}, page = 1) {
     expenseIds.length
       ? supabase.from("card_purchase_tracks").select("transaction_id").eq("staged", true).in("transaction_id", expenseIds)
       : { data: [] },
+    goalIds.length
+      ? supabase.from("savings_goals").select("id").eq("type", "provision").in("id", goalIds)
+      : { data: [] },
   ]);
   const stagedIds = new Set((staged.data ?? []).map((row) => row.transaction_id));
+  const provisionIds = new Set((provisions.data ?? []).map((row) => row.id));
   const loanById = new Map((loans.data ?? []).map((l) => [l.id, l]));
   return {
     transactions: transactions.map((t) => {
@@ -148,6 +169,7 @@ export async function getTransactions(filters: Filters = {}, page = 1) {
       return {
         ...t,
         isStaged: stagedIds.has(t.id),
+        isProvision: t.type === "goal_contribution" && t.savings_goal_id !== null && provisionIds.has(t.savings_goal_id),
         display: loan
           ? loanLabel(
               t.type,
@@ -182,6 +204,7 @@ export async function getTransaction(id: string) {
     travelSource,
     repaymentItems,
     loanItems,
+    provision,
   ] = await Promise.all([
     data?.loan_id
       ? supabase
@@ -236,6 +259,9 @@ export async function getTransaction(id: string) {
           .select("id,name,purchase_id,quantity,unit_cents")
           .eq("loan_id", data.loan_id)
       : Promise.resolve({ data: null, error: null }),
+    data?.type === "goal_contribution"
+      ? supabase.rpc("movement_provision_source", { p_transaction_id: data.id }).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
   if (
     loan.error ||
@@ -244,11 +270,13 @@ export async function getTransaction(id: string) {
     inventoryItem.error ||
     travelSource.error ||
     repaymentItems.error ||
-    loanItems.error
+    loanItems.error ||
+    provision.error
   )
     throw new Error("No se pudo cargar el origen del movimiento.");
   return {
     transaction: data,
+    provision: provision.data,
     loan: loan.data,
     repaymentItems: repaymentItems.data ?? [],
     loanItems: loanItems.data ?? [],

@@ -169,6 +169,14 @@ type Overrides = {
 
   project_staged_purchase_plans: { Args: Record<never, never>; Returns: import("./database.generated").Json };
   staged_purchase_due_on: { Args: { p_track_id: string }; Returns: string | null };
+  staged_patrimony_movements: {
+    Args: { p_from?: string; p_to?: string; p_account?: string };
+    Returns: { plan_id: string; purchase_id: string; booked_on: string; purchase_on: string; description: string; purchase_amount: number; amount: number; card_name: string; source_name: string | null; due_on: string | null }[];
+  };
+  movement_provision_source: {
+    Args: { p_transaction_id: string };
+    Returns: { goal_name: string; account_name: string | null; scheduled_on: string | null; income_id: string | null; income_description: string | null }[];
+  };
   process_automatic_staged_payments: { Args: { p_household: string; p_today: string }; Returns: number };
   save_staged_purchase_schedule_automatic: {
     Args: { p_track_id: string; p_account_id: string; p_installments: { id: string; date: string; amount: number }[]; p_destination: string | null };

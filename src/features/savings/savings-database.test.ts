@@ -841,6 +841,8 @@ it("mantiene el gasto staged original y concilia el abono programado y un pago a
       .toEqual([{ created: 0 }]);
     expect(await staged("2026-12-03")).toBe(50);
     expect(await staged("2026-12-04")).toBe(30);
+    expect((await db.query("select plan_id, amount::text from staged_patrimony_movements('2026-12-04','2026-12-04',$1)", [card])).rows)
+      .toEqual([{ plan_id: id, amount: "20.00" }]);
     expect((await db.query("select account_id, balance::text from account_balances() where account_id in ($1,$2,$3)", [cash, card, destination.id])).rows)
       .toEqual(expect.arrayContaining([
         { account_id: cash, balance: "100.00" },
@@ -1036,6 +1038,13 @@ it("prepara provisiones de calendario sin ingresos y conserva una ocurrencia por
       { scheduled_on: "2027-02-28", income_id: null, applied: "40.00" },
     ]);
     expect((await db.query("select next_date::text from income_provision_rules where goal_id=$1", [fund])).rows).toEqual([{ next_date: "2027-03-31" }]);
+    expect((await db.query(
+      "select s.goal_name,s.account_name,s.scheduled_on::text from transactions t cross join lateral movement_provision_source(t.id) s where t.savings_goal_id=$1 order by s.scheduled_on",
+      [fund],
+    )).rows).toEqual([
+      { goal_name: "Fondo mensual", account_name: "Efectivo calendario", scheduled_on: "2027-01-31" },
+      { goal_name: "Fondo mensual", account_name: "Efectivo calendario", scheduled_on: "2027-02-28" },
+    ]);
   } finally { await db.exec("rollback"); }
 });
 
