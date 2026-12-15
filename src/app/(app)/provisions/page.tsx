@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownToLine, CalendarClock, ChevronRight, CircleDollarSign, Clock3, Plus, Wallet } from "lucide-react";
+import { ArrowDownToLine, CalendarClock, Car, ChevronRight, Clock3, House, PiggyBank, Plane, Plus, Shield, Wallet, type LucideIcon } from "lucide-react";
 import { getSavings } from "@/features/savings/queries";
 import { provisionPlan } from "@/features/savings/paydays";
 import { provisionPreview } from "@/features/savings/provision-preview";
@@ -14,6 +14,13 @@ import { formatUSD } from "@/lib/format";
 export const metadata = { title: "Provisiones" };
 const shortDate = new Intl.DateTimeFormat("es-SV", { day: "numeric", month: "short", timeZone: "UTC" });
 const dateLabel = (date: string) => shortDate.format(new Date(`${date}T12:00:00Z`));
+const fundIcons = new Map<string, LucideIcon>([
+  ["piggy-bank", PiggyBank],
+  ["plane", Plane],
+  ["car", Car],
+  ["shield", Shield],
+  ["house", House],
+]);
 
 export default async function ProvisionsPage() {
   const data = await getSavings("provision");
@@ -134,6 +141,7 @@ export default async function ProvisionsPage() {
         {funds.length === 0 && <p className="bg-card text-muted-foreground rounded-2xl border p-6 text-sm">Todavía no hay provisiones.</p>}
         <div className="grid items-start gap-4 md:grid-cols-2">
           {funds.map((fund) => {
+            const FundIcon = fundIcons.get(fund.icon) ?? PiggyBank;
             const next = schedule.find((entry) => entry.fund.id === fund.id);
             const spent = data.goalExpenses
               .filter((expense) => expense.goalId === fund.id && expense.date.startsWith(month))
@@ -142,7 +150,7 @@ export default async function ProvisionsPage() {
               <article id={fund.id} key={fund.id} className="bg-card min-w-0 scroll-mt-4 space-y-4 rounded-2xl border p-4 sm:p-5">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted" style={{ color: fund.color }}><CircleDollarSign className="size-5" aria-hidden /></span>
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted" style={{ color: fund.color }}><FundIcon className="size-5" aria-hidden /></span>
                     <div className="min-w-0">
                       <h3 className="break-words font-semibold">{fund.name}</h3>
                       <p className="text-muted-foreground text-xs">{fund.account_id ? accounts.get(fund.account_id) ?? "Cuenta vinculada" : "Apartado virtual"}</p>
