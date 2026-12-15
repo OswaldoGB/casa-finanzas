@@ -145,7 +145,7 @@ export function GoalForm({
           </span>
         </label>
       )}
-      {type === "provision" && cadence === "mensual" && (
+      {type === "provision" && cadence === "mensual" && targetDate && (
         <label className="grid gap-1.5 text-sm">
           Sobrante al empezar otro mes
           <select name="monthly_cycle_mode" className={field} value={monthlyMode}
@@ -174,12 +174,11 @@ export function GoalForm({
         />
       </label>}
       <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-date`}>
-        {scheduled ? "¿Para cuándo lo vas a necesitar?" : "Fecha objetivo (opcional)"}
+        {scheduled ? "¿Para cuándo lo vas a necesitar? (opcional)" : "Fecha objetivo (opcional)"}
         <input
           id={`${prefix}-date`}
           name="target_date"
           type="date"
-          required={scheduled}
           min={scheduled ? today : undefined}
           value={targetDate}
           onChange={(event) => setTargetDate(event.target.value)}

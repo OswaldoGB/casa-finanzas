@@ -36,13 +36,15 @@ beforeAll(async () => {
 it("crea una provisión virtual sin tope con su regla o revierte ambos cambios", async () => {
   await db.exec("begin");
   try {
-    const fund = JSON.stringify({ name: "Fondo recurrente", target_amount: 10, color: "#10b981", icon: "house" });
+    const fund = JSON.stringify({ name: "Fondo recurrente", target_amount: 10, color: "#10b981", icon: "house", cadence: "quincenal", cycle_start: "2026-12-15" });
     const { rows: [created] } = await db.query<{ id: string }>(
       "select create_scheduled_provision($1,null,'2026-12-15','fixed',10,true,100,'semi_monthly',true) id", [fund],
     );
     expect((await db.query(
       "select frequency, automatic, uncapped, next_date::text from income_provision_rules where goal_id=$1", [created.id],
     )).rows).toEqual([{ frequency: "semi_monthly", automatic: true, uncapped: true, next_date: "2026-12-15" }]);
+    expect((await db.query("select target_date, cadence from savings_goals where id=$1", [created.id])).rows)
+      .toEqual([{ target_date: null, cadence: "quincenal" }]);
     await db.exec("savepoint invalid_schedule");
     await expect(db.query(
       "select create_scheduled_provision($1,null,'2026-12-15','target',10,true,100,'semi_monthly',false)",

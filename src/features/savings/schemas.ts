@@ -20,12 +20,8 @@ export const goalSchema = z
   .transform((v) => ({
     ...v,
     cadence: v.type === "provision" ? v.cadence : null,
-    monthly_cycle_mode: v.type === "provision" && v.cadence === "mensual" ? v.monthly_cycle_mode : null,
+    monthly_cycle_mode: v.type === "provision" && v.cadence === "mensual" && v.target_date ? v.monthly_cycle_mode : null,
   }))
-  .refine((v) => !v.cadence || v.target_date, {
-    message: "Elige para cuándo lo necesitas",
-    path: ["target_date"],
-  })
   .refine((v) => !v.cadence || !v.cycle_start || !v.target_date || v.target_date > v.cycle_start, {
     message: "La fecha debe ser posterior a hoy",
     path: ["target_date"],
