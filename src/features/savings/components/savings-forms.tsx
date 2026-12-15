@@ -3,7 +3,8 @@ import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 
 import { MoneyInput } from "@/components/ui/money-input";
 
-import { useEffect, useState, useTransition } from "react";
+import { startTransition, useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { FormState } from "@/features/auth/schemas";
 import {
@@ -50,14 +51,20 @@ export function GoalForm({
   today,
   fixedType,
   scheduleData,
+  onSaved,
 }: {
   goal?: SavingsGoal;
   accounts: { id: string; name: string }[];
   today: string;
   fixedType?: SavingsGoal["type"];
   scheduleData?: Pick<Awaited<ReturnType<typeof getSavings>>, "incomeRules" | "provisionAvailable">;
+  onSaved?: () => void;
 }) {
   const [state, action, pending] = useConfirmedAction(saveGoal, undefined);
+  useEffect(() => {
+    if (state?.error) toast.error(state.error);
+    if (state?.ok) onSaved?.();
+  }, [state, onSaved]);
   const [type, setType] = useState(goal?.type ?? fixedType ?? "goal");
   const [cadence, setCadence] = useState<string>(goal?.cadence ?? (goal || scheduleData ? "" : "quincenal"));
   const [name, setName] = useState(goal?.name ?? "");
@@ -78,7 +85,16 @@ export function GoalForm({
         ]
       : accounts;
   return (
-    <form action={action} className="grid gap-3">
+    <form
+      action={action}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (pending) return;
+        const form = new FormData(event.currentTarget);
+        startTransition(() => action(form));
+      }}
+      className="grid gap-3"
+    >
       {goal && <input type="hidden" name="id" value={goal.id} />}
       {!goal && fixedType !== "goal" && (
         <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-template`}>

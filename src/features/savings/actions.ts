@@ -33,7 +33,7 @@ export async function saveGoal(
     return { error: "Necesitas permiso para editar movimientos." };
   const parsed = goalSchema.safeParse({
     ...fields,
-    ...(rule?.data?.uncapped ? { target_amount: rule.data.value } : {}),
+    ...(rule?.data?.uncapped ? { target_amount: String(rule.data.value) } : {}),
   });
   if (!parsed.success)
     return {
@@ -47,7 +47,7 @@ export async function saveGoal(
     const { income, starts, calculation, value, priority, mode, frequency, uncapped } = rule.data;
     if (income === "calendar" && (!frequency || calculation === "percent"))
       return { error: "Elige la frecuencia y una forma de calcular el aporte." };
-    const { error } = await supabase.rpc("create_scheduled_provision", {
+    const { data, error } = await supabase.rpc("create_scheduled_provision", {
       p_fund: parsed.data,
       p_rule_id: income === "calendar" ? null : income,
       p_starts_on: starts,
@@ -59,6 +59,7 @@ export async function saveGoal(
       p_uncapped: Boolean(uncapped),
     });
     if (error) return { error: error.message };
+    if (!data) return { error: "No se pudo confirmar la creación de la provisión." };
     refresh();
     return { ok: "Provisión creada con su programación." };
   }

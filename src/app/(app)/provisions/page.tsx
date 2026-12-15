@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowDownToLine, CalendarClock, Car, ChevronRight, Clock3, House, PiggyBank, Plane, Plus, Shield, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, CalendarClock, Car, ChevronRight, Clock3, House, PiggyBank, Plane, Shield, Wallet, type LucideIcon } from "lucide-react";
 import { getSavings } from "@/features/savings/queries";
 import { provisionPlan } from "@/features/savings/paydays";
 import { provisionPreview } from "@/features/savings/provision-preview";
 import { approveIncomeProvision } from "@/features/savings/income-provision-actions";
 import { IncomeProvisionPanel } from "@/features/savings/components/income-provision-panel";
+import { NewProvisionDialog } from "@/features/savings/components/new-provision-dialog";
 import { ProvisionHistory } from "@/features/savings/components/provision-history";
 import { DeleteGoalForm, GoalForm, GoalOperationForm, RedeemExpenseForm, RestartProvisionForm } from "@/features/savings/components/savings-forms";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -73,16 +74,11 @@ export default async function ProvisionsPage() {
         <div className="flex flex-wrap gap-2">
           <Link href="/savings" className="rounded-lg border px-3 py-2 text-sm">Ver ahorros</Link>
           {data.canEdit && (
-            <Dialog>
-              <DialogTrigger id="new-provision" className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium">
-                <Plus className="size-4" aria-hidden /> Nueva provisión
-              </DialogTrigger>
-              <DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-lg">
-                <DialogTitle>Nueva provisión</DialogTitle>
-                <GoalForm fixedType="provision" accounts={data.accounts} today={data.today}
-                  scheduleData={data.canOperate && !data.provisionsUnavailable ? { incomeRules: data.incomeRules, provisionAvailable: data.provisionAvailable } : undefined} />
-              </DialogContent>
-            </Dialog>
+            <NewProvisionDialog
+              accounts={data.accounts}
+              today={data.today}
+              scheduleData={data.canOperate && !data.provisionsUnavailable ? { incomeRules: data.incomeRules, provisionAvailable: data.provisionAvailable } : undefined}
+            />
           )}
         </div>
       </header>
