@@ -4,6 +4,7 @@ import { archiveAccount } from "@/features/accounts/actions";
 import { AccountForm } from "@/features/accounts/components/account-form";
 import { getAccount } from "@/features/accounts/queries";
 import { randomUUID } from "node:crypto";
+import { PaymentMethodBadge } from "@/features/transactions/components/payment-method-badge";
 import { CategoryIcon } from "@/features/catalogs/components/category-icon";
 
 import { CreditCardDetail } from "@/features/accounts/components/credit-card-detail";
@@ -110,6 +111,11 @@ export default async function AccountPage({
                         >
                           {movementLabel[item.type] ?? "Movimiento"}
                         </span>
+                        <PaymentMethodBadge
+                          transactionType={item.type}
+                          method={item.method}
+                          accountType={item.source?.type ?? item.destination?.type}
+                        />
                         {category && (
                           <span className="flex items-center gap-1.5">
                             <CategoryIcon

@@ -151,7 +151,7 @@ export async function getAccount(id: string) {
     ? supabase
         .from("transactions")
         .select(
-          "id,date,type,status,amount,description,category_id,card_payment_id",
+          "id,date,type,status,amount,description,category_id,card_payment_id,method:payment_methods!transactions_payment_method_id_household_id_fkey(name,type),source:accounts!transactions_account_id_household_id_fkey(type),destination:accounts!transactions_destination_account_id_household_id_fkey(type)",
         )
         .eq("household_id", profile.household_id)
         .or(`account_id.eq.${id},destination_account_id.eq.${id}`)

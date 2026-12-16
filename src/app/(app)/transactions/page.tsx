@@ -5,6 +5,7 @@ import Link from "next/link";
 import { QuickEntry } from "@/features/transactions/components/quick-entry";
 import { TransactionDialog } from "@/features/transactions/components/transaction-dialog";
 import { BulkToolbar } from "@/features/transactions/components/bulk-toolbar";
+import { PaymentMethodBadge } from "@/features/transactions/components/payment-method-badge";
 import { CategoryIcon } from "@/features/catalogs/components/category-icon";
 import { ConfirmScheduledMovement } from "@/features/transactions/components/confirm-scheduled-movement";
 import {
@@ -74,6 +75,8 @@ export default async function TransactionsPage({
     getTransactionOptions(),
     page === 1 ? getStagedPatrimonyMovements(filters) : [],
   ]);
+  const methods = new Map(options.methods.map((item) => [item.id, item]));
+  const accounts = new Map(options.accounts.map((item) => [item.id, item.type]));
   const categories = new Map(options.categories.map((item) => [item.id, item]));
   const members = new Map(
     options.members.map((member) => [member.id, member.full_name]),
@@ -349,6 +352,11 @@ export default async function TransactionsPage({
                             >
                               {item.isProvision ? "Provisión" : label[item.type]}
                             </span>
+                            <PaymentMethodBadge
+                              transactionType={item.type}
+                              method={item.payment_method_id ? methods.get(item.payment_method_id) : undefined}
+                              accountType={accounts.get(item.account_id ?? item.destination_account_id ?? "")}
+                            />
                             {item.isStaged && (
                               <span className="bg-primary/15 text-primary rounded-full px-1.5 py-0.5 font-medium">Staged</span>
                             )}
