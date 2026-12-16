@@ -11,7 +11,7 @@ import { ConfirmScheduledMovement } from "@/features/transactions/components/con
 import {
   getTransactionOptions,
   getTransactions,
-  getStagedPatrimonyMovements,
+  getPatrimonyMovements,
   type Filters,
 } from "@/features/transactions/queries";
 
@@ -73,7 +73,7 @@ export default async function TransactionsPage({
   const [{ transactions, hasNextPage }, options, patrimony] = await Promise.all([
     getTransactions(filters, page),
     getTransactionOptions(),
-    page === 1 ? getStagedPatrimonyMovements(filters) : [],
+    page === 1 ? getPatrimonyMovements(filters) : [],
   ]);
   const methods = new Map(options.methods.map((item) => [item.id, item]));
   const accounts = new Map(options.accounts.map((item) => [item.id, item.type]));
@@ -106,29 +106,30 @@ export default async function TransactionsPage({
         <section aria-labelledby="patrimony-movements-title" className="bg-card rounded-2xl border">
           <header className="border-b px-4 py-3">
             <h2 id="patrimony-movements-title" className="font-semibold">Débitos al patrimonio</h2>
-            <p className="text-muted-foreground mt-1 text-xs">Cuotas programadas que ya se reflejaron en Inicio. La tarjeta y las cuentas se actualizan al registrar el pago.</p>
+            <p className="text-muted-foreground mt-1 text-xs">Cuotas que entraron al patrimonio en un corte o en la fecha programada. Estos débitos explican el cambio en Inicio sin registrar otro pago.</p>
           </header>
           <ul className="divide-y">
             {patrimony.map((row) => (
-              <li key={row.plan_id}>
+              <li key={`${row.kind}:${row.plan_id}:${row.booked_on}`}>
                 <details className="px-4 py-3">
                   <summary className="cursor-pointer text-sm">
                     <span className="inline-flex w-[calc(100%-1.25rem)] items-start justify-between gap-2 align-top">
                       <span className="min-w-0">
                         <span className="block break-words font-medium">{row.description || "Compra con tarjeta"}</span>
-                        <span className="text-muted-foreground block text-xs">Cuota staged · {row.booked_on} · {row.card_name}</span>
+                        <span className="text-muted-foreground block text-xs">{row.kind === "installment" ? `Cuota ${row.installment}/${row.total_installments} al corte` : "Cuota staged"} · {row.booked_on} · {row.card_name}</span>
                       </span>
                       <strong className="text-destructive shrink-0 tabular-nums">−{money.format(row.amount)}</strong>
                     </span>
                   </summary>
                   <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
                     <dt>Compra original</dt><dd>{row.purchase_on} · {money.format(row.purchase_amount)}</dd>
-                    <dt>Fecha del débito previsto</dt><dd>{row.booked_on}</dd>
+                    <dt>{row.kind === "installment" ? "Fecha de corte" : "Fecha del débito previsto"}</dt><dd>{row.booked_on}</dd>
                     <dt>Tarjeta</dt><dd>{row.card_name}</dd>
-                    {row.source_name && <><dt>Cuenta prevista para el pago</dt><dd>{row.source_name}</dd></>}
+                    {row.kind === "installment" && <><dt>Monto de la cuota</dt><dd>{money.format(row.installment_amount)}</dd></>}
+                    {row.kind === "staged" && row.source_name && <><dt>Cuenta prevista para el pago</dt><dd>{row.source_name}</dd></>}
                     {row.due_on && <><dt>Fecha de pago del corte</dt><dd>{row.due_on}</dd></>}
                   </dl>
-                  <Link href={`/transactions/${row.purchase_id}`} scroll={false} className="text-primary mt-3 inline-block text-sm underline">Ver compra y abonos</Link>
+                  {row.purchase_id && <Link href={`/transactions/${row.purchase_id}`} scroll={false} className="text-primary mt-3 inline-block text-sm underline">{row.kind === "installment" ? "Ver compra original" : "Ver compra y abonos"}</Link>}
                 </details>
               </li>
             ))}

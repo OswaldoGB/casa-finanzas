@@ -83,18 +83,25 @@ export async function getTransactionOptions() {
 
 export const transactionsPageSize = 50;
 
-export async function getStagedPatrimonyMovements(filters: Filters) {
+export async function getPatrimonyMovements(filters: Filters) {
   if (filters.type || filters.status || filters.category || filters.method || filters.user || filters.project || filters.q)
     return [];
   const { supabase, profile, permissions } = await requireModule("transactions");
   if (!canAccess(profile.role, permissions, "accounts", "view")) return [];
-  const { data, error } = await supabase.rpc("staged_patrimony_movements", {
+  const args = {
     p_from: /^\d{4}-\d{2}-\d{2}$/.test(filters.from ?? "") ? filters.from : undefined,
     p_to: /^\d{4}-\d{2}-\d{2}$/.test(filters.to ?? "") ? filters.to : undefined,
     p_account: transactionIdSchema.safeParse(filters.account).data,
-  });
-  if (error) throw new Error("No se pudieron cargar los ajustes del patrimonio.");
-  return data;
+  };
+  const [staged, installments] = await Promise.all([
+    supabase.rpc("staged_patrimony_movements", args),
+    supabase.rpc("installment_patrimony_movements", args),
+  ]);
+  if (staged.error || installments.error) throw new Error("No se pudieron cargar los ajustes del patrimonio.");
+  return [
+    ...staged.data.map((row) => ({ ...row, kind: "staged" as const })),
+    ...installments.data.map((row) => ({ ...row, kind: "installment" as const })),
+  ].sort((a, b) => b.booked_on.localeCompare(a.booked_on)).slice(0, 30);
 }
 
 export async function getTransactions(filters: Filters = {}, page = 1) {

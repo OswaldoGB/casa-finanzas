@@ -960,6 +960,10 @@ it("mueve la primera cuota y conserva el gasto y el pago de contado del corte an
     expect((await db.query("select amount::text,date::text from transactions where account_id=$1 and type='expense'", [card])).rows).toEqual([{ amount: "255.00", date: "2026-11-14" }]);
     expect((await db.query("select installment,close_date::text,round(amount,2)::text as amount from card_installment_schedule($1,'2026-11-15','2026-12-16') where plan_id=$2", [card, plan])).rows)
       .toEqual([{ installment: 1, close_date: "2026-12-16", amount: "14.16" }]);
+    expect((await db.query(
+      "select purchase_id is not null as linked, installment, booked_on::text, round(amount,2)::text as amount from installment_patrimony_movements('2026-11-16','2026-12-16',$1)",
+      [card],
+    )).rows).toEqual([{ linked: true, installment: 1, booked_on: "2026-12-16", amount: "10.66" }]);
   } finally { await db.exec("rollback"); }
 });
 
