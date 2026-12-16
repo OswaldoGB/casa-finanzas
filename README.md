@@ -98,7 +98,7 @@ No copies la base de datos, las variables ni los archivos `.env` de otra instala
 Clona tu fork e instala las dependencias:
 
 ```bash
-git clone https://github.com/TU_USUARIO/casa-finanzas.git
+git clone https://github.com/OswaldoGB/casa-finanzas.git
 cd casa-finanzas
 npm install
 ```
