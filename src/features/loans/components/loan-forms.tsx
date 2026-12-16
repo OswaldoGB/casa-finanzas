@@ -180,7 +180,7 @@ export function CreateLoanForm({
           checked={linked}
           onChange={(event) => setLinked(event.target.checked)}
         />
-        Vincular ítems de compras registradas
+        Vincular compras registradas
       </label>
       {linked ? (
         <>

@@ -99,6 +99,10 @@ type LoanPeopleFunctions = {
     };
     Returns: string;
   };
+  loan_create_with_purchase_references: {
+    Args: LoanPeopleFunctions["loan_create_from_purchases"]["Args"] & { p_amounts: import("./database.generated").Json };
+    Returns: string;
+  };
   loan_repay_items: {
     Args: {
       p_loan_id: string;

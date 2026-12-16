@@ -3,6 +3,7 @@ import { isValidQuantity, itemCents, roundQuantity } from "./item-cents";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireModule } from "@/features/permissions/queries";
+import { decimalToCents } from "../finance/balances";
 import { readPurchaseItems } from "@/features/transactions/purchase-items";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canAccess } from "@/features/permissions/modules";
@@ -100,7 +101,6 @@ export async function findLoanPurchases(search: string) {
     .eq("household_id", profile.household_id)
     .eq("type", "expense")
     .eq("status", "posted")
-    .neq("purchase_items", "[]")
     .order("date", { ascending: false })
     .limit(30);
   if (term)
@@ -109,16 +109,23 @@ export async function findLoanPurchases(search: string) {
   if (error) throw new Error("No se pudieron buscar las compras.");
   if (!data.length) return [];
   const purchaseIds = data.map((row) => row.id);
-  const [items, references] = await Promise.all([
+  const [items, references, linkedAmounts] = await Promise.all([
     supabase.from("loan_purchase_items").select("purchase_id,item_id,quantity").in("purchase_id", purchaseIds),
     supabase.from("loan_purchase_reference_items").select("purchase_id,item_id,quantity").in("purchase_id", purchaseIds),
+    supabase.from("loan_purchase_references").select("purchase_id,amount").in("purchase_id", purchaseIds),
   ]);
-  if (items.error || references.error)
+  if (items.error || references.error || linkedAmounts.error)
     throw new Error("No se pudieron comprobar las unidades disponibles.");
   const allocations = [...items.data, ...references.data];
+  const amountByPurchase = new Map<string, number>();
+  for (const row of linkedAmounts.data)
+    amountByPurchase.set(row.purchase_id, (amountByPurchase.get(row.purchase_id) ?? 0) + decimalToCents(row.amount));
   return data
     .map(({ purchase_items, ...purchase }) => ({
       ...purchase,
+      availableCents: Array.isArray(purchase_items) && purchase_items.length === 0
+        ? Math.max(0, decimalToCents(purchase.amount) - (amountByPurchase.get(purchase.id) ?? 0))
+        : 0,
       items: readPurchaseItems(purchase_items)
         .map((item) => ({
           ...item,
@@ -136,7 +143,7 @@ export async function findLoanPurchases(search: string) {
         }))
         .filter((item) => item.quantity > 0 && item.unitCents > 0),
     }))
-    .filter((purchase) => purchase.items.length > 0);
+    .filter((purchase) => purchase.items.length > 0 || purchase.availableCents > 0);
 }
 
 const purchaseSelection = z
@@ -151,8 +158,11 @@ const purchaseSelection = z
         .refine(isValidQuantity, "Usa hasta 3 decimales en la cantidad"),
     }),
   )
-  .min(1)
   .max(100);
+const purchaseAmounts = z.array(z.object({
+  purchase_id: z.string().uuid(),
+  amount_cents: z.number().int().positive().max(99999999999999),
+})).max(100);
 const repaymentSelection = z
   .array(
     z.object({
@@ -186,6 +196,9 @@ export async function createLoan(
     const selection = purchaseSelection.safeParse(
       parseSelection(form.get("selected_purchases")),
     );
+    const amounts = purchaseAmounts.safeParse(
+      form.has("selected_purchase_amounts") ? parseSelection(form.get("selected_purchase_amounts")) : [],
+    );
     const date = z.string().date().safeParse(form.get("date"));
     const expectedValue = form.get("expected_payment_date");
     const expected = expectedValue
@@ -197,17 +210,23 @@ export async function createLoan(
       .max(2000)
       .safeParse(form.get("notes") ?? "");
     if (!person.success) return { error: "Elige una persona del catálogo." };
-    if (!selection.success)
-      return { error: "Selecciona los ítems y las unidades de cada compra." };
+    if (!selection.success || !amounts.success || selection.data.length + amounts.data.length < 1 || selection.data.length + amounts.data.length > 100)
+      return { error: "Asigna un importe o las unidades correspondientes a las compras." };
     if (!date.success || expected?.success === false || !notes.success)
       return { error: "Revisa las fechas y notas del préstamo." };
-    const result = await supabase.rpc("loan_create_from_purchases", {
+    const values = {
       p_person_id: person.data,
       p_date: date.data,
       p_expected_payment_date: expected?.data ?? null,
       p_notes: notes.data || null,
       p_items: selection.data,
-    });
+    };
+    const result = amounts.data.length
+      ? await supabase.rpc("loan_create_with_purchase_references", {
+          ...values,
+          p_amounts: amounts.data.map(({ purchase_id, amount_cents }) => ({ purchase_id, amount: amount_cents / 100 })),
+        })
+      : await supabase.rpc("loan_create_from_purchases", values);
     if (result.error) return { error: result.error.message };
     refresh();
     return { ok: "Préstamo registrado con sus compras vinculadas." };

@@ -2,6 +2,8 @@
 
 import { QUANTITY_STEP, isValidQuantity, itemCents } from "../item-cents";
 import { useState, useTransition } from "react";
+import { MoneyInput } from "@/components/ui/money-input";
+import { decimalToCents } from "@/features/finance/balances";
 import { formatUSD } from "@/lib/format";
 import { findLoanPurchases } from "../actions";
 
@@ -18,11 +20,18 @@ export function LoanPurchasePicker() {
   const [results, setResults] = useState<Purchase[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [selection, setSelection] = useState<Selection[]>([]);
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const allocated = purchases.flatMap((purchase) => {
+    const amount = Number(amounts[purchase.id]);
+    return purchase.availableCents > 0 && Number.isFinite(amount) && amount > 0
+      ? [{ purchase_id: purchase.id, amount_cents: decimalToCents(amount) }]
+      : [];
+  });
   const [feedback, setFeedback] = useState("");
   const [pending, start] = useTransition();
   const total = selection.reduce(
     (sum, item) => sum + itemCents(item.quantity, item.unitCents),
-    0,
+    allocated.reduce((sum, row) => sum + row.amount_cents, 0),
   );
 
   function search() {
@@ -31,7 +40,7 @@ export function LoanPurchasePicker() {
         const rows = await findLoanPurchases(query);
         setResults(rows);
         setFeedback(
-          rows.length ? "" : "No se encontraron compras con ítems disponibles.",
+          rows.length ? "" : "No se encontraron compras con importe o ítems disponibles.",
         );
       } catch {
         setFeedback("No se pudieron cargar las compras.");
@@ -47,6 +56,7 @@ export function LoanPurchasePicker() {
         name="selected_purchases"
         value={JSON.stringify(selection)}
       />
+      <input type="hidden" name="selected_purchase_amounts" value={JSON.stringify(allocated)} />
       <label className="grid gap-1 text-sm">
         Buscar por descripción o lugar
         <input
@@ -85,10 +95,14 @@ export function LoanPurchasePicker() {
               key={row.id}
               type="button"
               className="hover:bg-accent block w-full rounded-lg border p-2 text-left text-sm"
-              onClick={() => setPurchases((current) => [...current, row])}
+              onClick={() => {
+                setPurchases((current) => [...current, row]);
+                if (row.availableCents > 0)
+                  setAmounts((current) => ({ ...current, [row.id]: (row.availableCents / 100).toFixed(2) }));
+              }}
             >
               {row.description || row.purchase_place || "Compra"} · {row.date} ·{" "}
-              {formatUSD(row.amount)}
+              {formatUSD(row.amount)} · {row.availableCents > 0 ? "Sin ítems" : "Con ítems"}
             </button>
           ))}
       </div>
@@ -113,6 +127,19 @@ export function LoanPurchasePicker() {
               Quitar
             </button>
           </div>
+          {purchase.availableCents > 0 && (
+            <label className="grid gap-1 text-sm">
+              Importe para este préstamo
+              <MoneyInput
+                value={amounts[purchase.id] ?? ""}
+                onChange={(event) => setAmounts((current) => ({ ...current, [purchase.id]: event.target.value }))}
+                min={0.01}
+                max={purchase.availableCents / 100}
+                required
+              />
+              <span className="text-muted-foreground text-xs">{formatUSD(purchase.availableCents / 100)} disponibles para vincular</span>
+            </label>
+          )}
           {purchase.items.map((item) => (
             <label
               key={item.id}

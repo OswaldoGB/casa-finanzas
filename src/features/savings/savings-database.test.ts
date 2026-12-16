@@ -452,6 +452,43 @@ describe("abonos a una compra de la tarjeta", () => {
 });
 
 describe("préstamos de compras", () => {
+  it("crea un préstamo con compras por importe e ítems y revierte cuando se supera lo disponible", async () => {
+    await db.exec("begin");
+    try {
+      const { rows: [{ id: person }] } = await db.query<{ id: string }>(
+        "insert into loan_people(household_id,name) values ($1,'Compra sin ítems') returning id", [home],
+      );
+      const { rows: [{ id: account }] } = await db.query<{ id: string }>(
+        "insert into accounts(household_id,created_by,name,type) values ($1,$2,'Caja mixta','cash') returning id", [home,user],
+      );
+      const item = "00000000-0000-4000-8000-000000000031";
+      const { rows: [plain, itemized] } = await db.query<{ id: string }>(
+        `insert into transactions(household_id,created_by,type,amount,date,account_id,purchase_items,category_id)
+         select $1,$2,'expense',v.amount,'2026-12-15',$3,v.items,c.id from (values (30,'[]'::jsonb),(20,$4::jsonb)) v(amount,items)
+         cross join lateral (select id from categories where household_id=$1 and type='expense' limit 1) c returning id`,
+        [home,user,account,JSON.stringify([{ id:item,name:"Pasta",quantity:4,unitCents:500 }])],
+      );
+      const create = (amount: number, withItems = false) => db.query<{ id: string }>(
+        "select loan_create_with_purchase_references($1,'2026-12-16',null,null,$2,$3) id",
+        [person, JSON.stringify(withItems ? [{ purchase_id:itemized.id,item_id:item,quantity:2 }] : []),
+          JSON.stringify([{ purchase_id:plain.id,amount }])],
+      );
+      const { rows: [{ id: loan }] } = await create(12.5, true);
+      expect((await db.query("select amount::text,account_id from transactions where loan_id=$1 and type='loan_out'", [loan])).rows)
+        .toEqual([{ amount: "22.50", account_id: null }]);
+      expect((await db.query("select amount::text from loan_purchase_references where loan_id=$1 order by amount", [loan])).rows)
+        .toEqual([{ amount: "10.00" }, { amount: "12.50" }]);
+      expect((await db.query("select jsonb_array_length(loan_reference_items($1)) as items", [loan])).rows).toEqual([{ items: 1 }]);
+      await db.exec("savepoint overassigned");
+      await expect(create(18)).rejects.toThrow("El total vinculado supera el importe de la compra");
+      await db.exec("rollback to overassigned");
+      await create(17.5);
+      expect((await db.query("select count(*)::int as loans from loans where person_id=$1", [person])).rows).toEqual([{ loans: 2 }]);
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+
   it("comparte unidades entre personas y concilia abonos parciales sin duplicar la compra", async () => {
     await db.exec("begin");
     try {
