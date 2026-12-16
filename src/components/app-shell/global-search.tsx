@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { NAV, SETTINGS_ITEM } from "./nav";
 import { canAccess, type PermissionMap } from "@/features/permissions/modules";
+import { MovementTypeBadge } from "@/features/transactions/components/movement-type-badge";
+import { PaymentMethodBadge } from "@/features/transactions/components/payment-method-badge";
 import { TransactionPreview } from "@/features/transactions/components/transaction-preview";
 import type { SearchResult } from "@/features/search/search";
 import { Button } from "@/components/ui/button";
@@ -226,9 +228,14 @@ export function GlobalSearch({
                           <span className="min-w-0 flex-1 truncate">
                             {result.title}
                           </span>
-                          <span className="text-muted-foreground text-xs">
-                            {result.label}
-                          </span>
+                          {result.movement ? (
+                            <span className="flex shrink-0 items-center gap-1.5">
+                              <MovementTypeBadge type={result.movement.type} label={result.movement.isProvision ? "Provisión" : undefined} />
+                              <PaymentMethodBadge transactionType={result.movement.type} method={result.movement.method} accountType={result.movement.accountType} />
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground text-xs">{result.label}</span>
+                          )}
                         </CommandItem>
                       ))}
                     </CommandGroup>

@@ -16,6 +16,33 @@ export async function GET(request: Request) {
   try {
     const groups = await Promise.all(
       allowedSearchTargets(profile.role, permissions).map(async (target) => {
+        if (target.module === "transactions") {
+          const { data, error } = await supabase.from("transactions")
+            .select(`
+              id,description,type,
+              method:payment_methods!transactions_payment_method_id_household_id_fkey(name,type),
+              source:accounts!transactions_account_id_household_id_fkey(type),
+              destination:accounts!transactions_destination_account_id_household_id_fkey(type),
+              goal:savings_goals!transactions_savings_goal_id_household_id_fkey(type)
+            `)
+            .eq("household_id", profile.household_id)
+            .ilike("description", `%${query}%`)
+            .order("created_at", { ascending: false })
+            .limit(6);
+          if (error) throw error;
+          return data.map((row): SearchResult => ({
+            id: `transactions:${row.id}`,
+            href: `/transactions/${row.id}`,
+            label: target.label,
+            title: row.description,
+            movement: {
+              type: row.type,
+              method: row.method,
+              accountType: row.source?.type ?? row.destination?.type ?? null,
+              isProvision: row.type === "goal_contribution" && row.goal?.type === "provision",
+            },
+          }));
+        }
         let lookup = supabase
           .from(target.table)
           .select("*")
@@ -34,9 +61,7 @@ export async function GET(request: Request) {
               ? row.title
               : "name" in row
                 ? row.name
-                : "debtor" in row
-                  ? row.debtor
-                  : row.description;
+                : row.debtor;
           let href = `${target.path}/${row.id}`;
           if (target.module === "loans" || target.module === "savings")
             href = `${target.path}#${row.id}`;

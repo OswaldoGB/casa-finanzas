@@ -7,6 +7,7 @@ import { QuickEntry } from "@/features/transactions/components/quick-entry";
 import { TransactionDialog } from "@/features/transactions/components/transaction-dialog";
 import { BulkToolbar } from "@/features/transactions/components/bulk-toolbar";
 import { MovementPeriodPicker } from "@/features/transactions/components/movement-period-picker";
+import { MovementTypeBadge, movementLabels as label } from "@/features/transactions/components/movement-type-badge";
 import { PaymentMethodBadge } from "@/features/transactions/components/payment-method-badge";
 import { CategoryIcon } from "@/features/catalogs/components/category-icon";
 import { ConfirmScheduledMovement } from "@/features/transactions/components/confirm-scheduled-movement";
@@ -27,16 +28,6 @@ const dateLabel = new Intl.DateTimeFormat("es", {
   year: "numeric",
   timeZone: "UTC",
 });
-const label = {
-  income: "Ingreso",
-  expense: "Gasto",
-  transfer: "Transferencia",
-  loan_out: "Préstamo",
-  loan_repayment: "Abono",
-  goal_contribution: "Aporte",
-  goal_withdrawal: "Retiro",
-};
-
 export default async function TransactionsPage({
   searchParams,
 }: {
@@ -353,11 +344,7 @@ export default async function TransactionsPage({
                               label[item.type]}
                           </Link>
                           <p className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
-                            <span
-                              className={`rounded-full px-1.5 py-0.5 font-medium ${item.type === "income" || item.type === "loan_repayment" ? "bg-income/15 text-income" : item.type === "expense" ? "bg-destructive/15 text-destructive" : item.type === "loan_out" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"}`}
-                            >
-                              {item.isProvision ? "Provisión" : label[item.type]}
-                            </span>
+                            <MovementTypeBadge type={item.type} label={item.isProvision ? "Provisión" : undefined} />
                             <PaymentMethodBadge
                               transactionType={item.type}
                               method={item.payment_method_id ? methods.get(item.payment_method_id) : undefined}

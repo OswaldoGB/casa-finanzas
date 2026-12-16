@@ -1,3 +1,4 @@
+import type { Database } from "@/lib/supabase/database.types";
 import { canAccess, type PermissionMap } from "../permissions/modules";
 
 const targets = [
@@ -66,11 +67,19 @@ const targets = [
   },
 ] as const;
 
+type Enums = Database["public"]["Enums"];
+
 export type SearchResult = {
   id: string;
   title: string;
   label: string;
   href: string;
+  movement?: {
+    type: Enums["transaction_type"];
+    method: { name: string; type: Enums["payment_method_type"] } | null;
+    accountType: Enums["account_type"] | null;
+    isProvision: boolean;
+  };
 };
 
 export function allowedSearchTargets(
