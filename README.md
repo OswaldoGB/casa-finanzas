@@ -1,6 +1,139 @@
-# Quipu
+<p align="center"><img src="public/icons/app-192.png" width="84" height="84" alt="Ícono de Quipu, un cordón con tres hilos anudados"></p>
 
-## Recordatorios, notas y avisos
+<h1 align="center">Quipu</h1>
+
+<p align="center"><strong>Las cuentas, a la par.</strong></p>
+
+<p align="center">Organiza el dinero del hogar, hagan planes en equipo y tengan claro qué queda por pagar.</p>
+
+<p align="center">
+  <a href="#inicio-rápido">Instalar en local</a> ·
+  <a href="#despliegue-en-vercel">Desplegar en Vercel</a> ·
+  <a href="#personalizar-tu-instancia">Personalizar</a>
+</p>
+
+![Ilustración de Quipu con un cordón anudado y vistas conceptuales de la app en escritorio y móvil](docs/images/quipu-cover.png)
+
+*Ilustración de producto con datos ficticios.*
+
+## Qué puedes hacer con Quipu
+
+| En el día a día | Con Quipu |
+| --- | --- |
+| Saber cuánto queda disponible | Consulta cuentas, tarjetas, patrimonio y movimientos. Filtra por día o período y revisa los gastos por categoría. |
+| Preparar el próximo pago | Controla cuotas, fechas de corte, pago de contado según el banco y abonos desde una o varias cuentas. |
+| Llevar préstamos del hogar | Vincula personas y compras, registra abonos y genera estados de cuenta por tarjeta o método de pago en PDF o PNG. |
+| Apartar para lo que viene | Crea metas y provisiones recurrentes con o sin tope. Adelanta un aporte puntual y conserva el calendario de los siguientes. |
+| Planear juntos | Organiza compras por tienda, inventario por presentación, viajes, proyectos y recordatorios compartidos. |
+
+Quipu usa **Next.js 16**, **TypeScript** y **Supabase**. Se puede instalar como app web en dispositivos compatibles y tiene tema claro y oscuro. Cada instancia usa su propia base de datos, con roles de administrador y miembro y permisos por módulo.
+
+## Inicio rápido
+
+Necesitas [Node.js 24](https://nodejs.org/), Git y un proyecto de [Supabase](https://supabase.com/) para desarrollo. Para publicar, prepara otro proyecto Supabase dedicado a producción y una cuenta de Vercel.
+
+1. Haz un fork en GitHub y clona **tu** copia. Reemplaza `TU_USUARIO` y `TU_REPO` en el comando.
+
+   ```bash
+   git clone https://github.com/TU_USUARIO/TU_REPO.git quipu
+   cd quipu
+   npm ci
+   ```
+
+2. Copia [`.env.example`](.env.example) como `.env.local` y completa las [variables de entorno](#variables-de-entorno) con los datos de tu proyecto de desarrollo.
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   En PowerShell usa `Copy-Item .env.example .env.local`.
+
+3. Aplica las migraciones a tu Supabase de desarrollo. La referencia del proyecto aparece en su panel. Comprueba que sea la de desarrollo antes de aceptar el cambio.
+
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref TU_REF_DE_DESARROLLO
+   npx supabase db push --dry-run
+   npx supabase db push
+   ```
+
+4. En Supabase, habilita el acceso por correo y contraseña y desactiva el registro público. En **Authentication → URL Configuration**, configura `http://localhost:3000` como **Site URL** y permite `http://localhost:3000/auth/confirm`. [Guía de URLs de redirección](https://supabase.com/docs/guides/auth/redirect-urls)
+5. Ejecuta `npm run dev` y abre [localhost:3000/setup](http://localhost:3000/setup) para crear el hogar y la primera cuenta administradora. Después puedes crear miembros desde **Configuración**.
+
+### Variables de entorno
+
+Usa las llaves del mismo proyecto Supabase en cada entorno. El código utiliza los nombres que aparecen en [`.env.example`](.env.example).
+
+| Variable | Valor |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto Supabase. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave pública `anon` del proyecto. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave privada `service_role` del mismo proyecto. Solo servidor. |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` en desarrollo o la URL HTTPS final en producción, sin barra al final. |
+| `CRON_SECRET` | Secreto aleatorio para los procesos programados. Genera uno con el comando de abajo. |
+| `SUPABASE_TEST_URL` | Solo para los scripts de demostración o verificación. Debe coincidir con la URL de desarrollo. |
+
+```bash
+node -p "require('node:crypto').randomBytes(32).toString('hex')"
+```
+
+Guarda las claves privadas y los archivos `.env` fuera de Git. El archivo `.env.example` sirve como plantilla para cada instalación.
+
+## Despliegue en Vercel
+
+### 1. Prepara la base de datos
+
+Crea el proyecto de producción en Supabase, habilita el acceso por correo y contraseña y desactiva el registro público. Desde la raíz del repositorio, enlaza y aplica las migraciones.
+
+```bash
+npx supabase login
+npx supabase link --project-ref TU_REF_DE_PRODUCCION
+npx supabase db push --dry-run
+npx supabase db push
+npx supabase migration list
+```
+
+### 2. Importa tu fork
+
+1. En [Vercel → New Project](https://vercel.com/new), importa tu fork y selecciona **Next.js**.
+2. Deja la raíz del repositorio como directorio de trabajo, usa **Node.js 24** y el comando de compilación `npm run build`.
+3. Agrega las [variables de entorno](#variables-de-entorno) para **Production**. Usa las llaves de tu Supabase de producción y el dominio que tendrá esta instancia. Si todavía no tienes la URL definitiva o cambias una variable pública, actualízala y vuelve a desplegar. [Variables de entorno en Vercel](https://vercel.com/docs/environment-variables)
+
+### 3. Configura el acceso y prueba tu instalación
+
+- [ ] En Supabase, configura el dominio HTTPS como **Site URL** y permite `https://tu-dominio.example/auth/confirm` en **Redirect URLs**. Si habilitas recuperación por correo, configura SMTP y prueba el enlace.
+- [ ] Abre `/setup` en el dominio de producción. Crea el hogar, verifica que puedes iniciar sesión y registra un movimiento de prueba.
+- [ ] Revisa en Vercel los dos trabajos de [`vercel.json`](vercel.json). Se ejecutan diariamente a las **12:00 UTC** y usan `CRON_SECRET`. Uno procesa los recurrentes y el otro los recordatorios. [Límites y horarios del cron](https://vercel.com/docs/cron-jobs/usage-and-pricing)
+- [ ] Si configuraste avisos push, activa un dispositivo desde la app y prueba **Enviar aviso de prueba**.
+
+### Notificaciones push opcionales
+
+Con las dependencias instaladas, ejecuta `npx web-push generate-vapid-keys`. Configura el par en `NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY` y `WEB_PUSH_PRIVATE_KEY`, y usa una URL HTTPS pública o un contacto `mailto:` en `WEB_PUSH_SUBJECT`. Mantén la clave privada en el servidor. En iPhone o iPad, instala la app en la pantalla de inicio y ábrela desde ahí para activar los avisos en un dispositivo compatible. [Web Push en iOS y iPadOS](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
+
+## Personalizar tu instancia
+
+| Si quieres cambiar… | Empieza aquí |
+| --- | --- |
+| Nombre, frase y descripción | [Configuración de marca](src/lib/brand.ts) |
+| Iconos de navegador y de instalación | [Iconos de la app](public/icons) y [manifiesto](src/app/manifest.ts) |
+| Colores, tipografía y animaciones | [Estilos globales](src/app/globals.css) |
+| Menús y accesos | [Navegación](src/components/app-shell/nav.ts) |
+| Reglas de negocio y módulos | [Especificación funcional](docs/SPEC.md) |
+
+Para ver un hogar de ejemplo, agrega `SUPABASE_TEST_URL` al entorno de desarrollo y ejecuta `node --env-file=.env.local scripts/seed-dev.mjs --confirmar`. El script crea datos ficticios con el prefijo **Demo ·**.
+
+Para verificar cambios, usa `npm run check` y `npm run build`. Si cambias el esquema, agrega una migración nueva, pruébala en desarrollo y regenera los tipos con `npm run db:types` desde el proyecto enlazado. Los scripts `verify-*.mjs` están destinados a desarrollo.
+
+### Datos y mantenimiento
+
+- Conserva los entornos de desarrollo y producción separados y usa las políticas RLS de Supabase para controlar el acceso.
+- Mantén privados los buckets `receipts` e `inventory`. Descarga un respaldo JSON desde **Configuración** y guarda por separado los objetos privados de Storage y los datos de acceso necesarios para tu recuperación.
+- Si una instancia deja de responder, verifica primero el estado del proyecto de Supabase y los registros del último despliegue de Vercel.
+
+## Detalles de uso
+
+<details>
+<summary>Recordatorios, notas y avisos</summary>
 
 El módulo **Recordatorios** permite notas sin fecha, tareas puntuales y repetición
 por días, semanas, meses, años o kilometraje manual. **Ya lo realicé** guarda lo
@@ -34,7 +167,10 @@ su enlace consulta siempre el estado vigente.
 [Restricciones del cron](https://vercel.com/docs/cron-jobs/usage-and-pricing) y
 [Web Push en iOS](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
 
-## Viajes y compras por lugar
+</details>
+
+<details>
+<summary>Viajes y compras por lugar</summary>
 
 En **Viajes** puedes organizar fechas, destino, participantes, menús y actividades
 por día. Cada viaje utiliza un proyecto como vínculo financiero: su gasto real
@@ -62,179 +198,8 @@ su movimiento autorizado y registra nuevamente la compra. Borrar un movimiento
 de compra restaura solo sus artículos; las demás compras permanecen intactas.
 CSV, Excel y respaldo incluyen los nuevos vínculos y estados.
 
-Aplicación web para organizar las finanzas y el hogar: cuentas, tarjetas de crédito, movimientos, presupuestos, préstamos, metas de ahorro, listas de compra, inventario y proyectos compartidos.
-
-Está construida con **Next.js 16**, **TypeScript** y **Supabase**. Cada instalación tiene su propio hogar, usuarios y permisos por módulo.
-
-## Qué incluye
-
-- Cuentas, efectivo, inversiones y tarjetas de crédito con pagos desde una o varias cuentas.
-- Compras con cuotas, incluso si algunas cuotas ya fueron pagadas.
-- Ingresos, gastos, transferencias y movimientos recurrentes.
-- Presupuestos, proyecciones, reportes, exportaciones CSV/Excel y respaldo JSON.
-- Préstamos con abonos, edición completa, origen desde cuenta o tarjeta y filtros por estado.
-- Metas de ahorro y provisiones, listas de compra, inventario con fotos y proyectos.
-- Roles de administrador y miembro, con acceso `Sin acceso`, `Ver` o `Editar` por módulo.
-- Interfaz adaptable para móvil, tema claro/oscuro y acceso mediante navegador desde cualquier red.
-
-## Crear tu propia instalación
-
-1. Haz un **Fork** de este repositorio en GitHub.
-2. Crea dos proyectos de Supabase: uno para desarrollo y otro para producción.
-3. Sigue [Desarrollo local](#desarrollo-local) para preparar el proyecto de desarrollo.
-4. Sigue [Despliegue en producción](#despliegue-en-producción) para publicar tu fork en Vercel.
-
-No copies la base de datos, las variables ni los archivos `.env` de otra instalación. Cada fork debe usar sus propias llaves y su propio proyecto Supabase.
-
-## Requisitos
-
-- [Node.js](https://nodejs.org/) 24 o superior.
-- Una cuenta de [Supabase](https://supabase.com/) y un proyecto por entorno.
-- Una cuenta de [Vercel](https://vercel.com/) para publicar la aplicación.
-- [Supabase CLI](https://supabase.com/docs/guides/cli) se ejecuta con `npx`; no requiere instalación global.
-
-## Desarrollo local
-
-Clona tu fork e instala las dependencias:
-
-```bash
-git clone https://github.com/OswaldoGB/casa-finanzas.git
-cd casa-finanzas
-npm install
-```
-
-Crea `.env.local` desde el ejemplo:
-
-```bash
-cp .env.example .env.local
-```
-
-Completa estas variables con los datos de tu proyecto de **desarrollo**. Las encuentras en Supabase → **Project Settings → API**.
-
-| Variable | Uso |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | URL de tu proyecto Supabase. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Llave pública usada por el navegador con las políticas RLS. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Llave privada, usada solo en el servidor para crear usuarios y procesar tareas. |
-| `SUPABASE_TEST_URL` | La misma URL de desarrollo; bloquea scripts de prueba fuera de ese proyecto. |
-| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` durante el desarrollo. |
-| `CRON_SECRET` | Cadena aleatoria privada para autorizar el proceso diario. |
-
-> Nunca publiques `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` ni ningún archivo `.env`. Todos están ignorados por Git salvo `.env.example`.
-
-Aplica el esquema y genera los tipos:
-
-```bash
-npx supabase login
-npx supabase link --project-ref TU_REF_DE_DESARROLLO
-npx supabase db push
-npm run db:types
-```
-
-En Supabase → **Authentication → URL Configuration**, configura para desarrollo:
-
-- **Site URL:** `http://localhost:3000`
-- **Redirect URL:** `http://localhost:3000/auth/confirm`
-
-Inicia la app:
-
-```bash
-npm run dev
-```
-
-Abre [http://localhost:3000/setup](http://localhost:3000/setup) y crea el hogar y la primera cuenta administradora. Después de esa configuración inicial, el registro público queda cerrado y el administrador crea a los demás miembros desde **Ajustes**.
-
-## Datos de demostración
-
-Puedes cargar datos ficticios solo en el proyecto de desarrollo:
-
-```bash
-node --env-file=.env.local scripts/seed-dev.mjs --confirmar
-```
-
-El script crea datos con el prefijo `Demo ·` y se bloquea fuera del proyecto de desarrollo configurado. No lo uses en producción.
-
-## Verificar cambios
-
-Antes de subir cambios, ejecuta:
-
-```bash
-npm run check
-npm run build
-```
-
-| Comando | Descripción |
-| --- | --- |
-| `npm run dev` | Inicia el servidor local. |
-| `npm run check` | Ejecuta lint, tipos y pruebas. |
-| `npm run build` | Genera la compilación de producción. |
-| `npm run db:types` | Regenera `src/lib/supabase/database.generated.ts` desde el proyecto enlazado. `database.types.ts` conserva las correcciones de argumentos SQL opcionales. |
-| `npm run format` | Aplica Prettier al proyecto. |
-
-Los scripts `verify-*.mjs` crean y eliminan datos temporales. Ejecútalos únicamente contra desarrollo y revisa el encabezado de cada script antes de usarlo.
-
-## Despliegue en producción
-
-### 1. Crea y prepara Supabase
-
-Crea un proyecto Supabase independiente para producción. En la raíz de tu fork:
-
-```bash
-npx supabase link --project-ref TU_REF_DE_PRODUCCION
-npx supabase db push --dry-run
-npx supabase db push
-npx supabase migration list
-```
-
-Confirma siempre el identificador del proyecto antes de aceptar `db push`. Las migraciones crean las tablas, funciones, políticas RLS, buckets privados y permisos necesarios. No modifiques una migración que ya se haya aplicado; agrega una nueva para cada cambio de esquema.
-
-En Supabase → **Authentication → Sign In / Providers**, desactiva **Allow new users to sign up**. Mantén habilitado el inicio de sesión por correo y contraseña. La primera persona administradora se crea desde `/setup`; los demás usuarios se crean dentro de la app.
-
-### 2. Importa el fork en Vercel
-
-1. Abre [Vercel](https://vercel.com/new) e importa tu fork.
-2. Selecciona **Next.js** y deja la raíz del repositorio como directorio raíz.
-3. Usa Node.js 24 y `npm run build` como comando de compilación.
-4. En **Settings → Environment Variables**, agrega estas variables para **Production**:
-
-| Variable | Valor |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | URL de tu Supabase de producción. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Llave pública del mismo proyecto. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Llave privada del mismo proyecto. |
-| `NEXT_PUBLIC_SITE_URL` | Dominio HTTPS final de Vercel, sin `/` al final. |
-| `CRON_SECRET` | Cadena aleatoria privada de al menos 32 caracteres. |
-
-Publica y espera el estado **Ready**. Si cambias una variable pública, vuelve a desplegar porque se incorpora durante la compilación.
-
-Después de conocer el dominio final, actualiza en Supabase → **Authentication → URL Configuration**:
-
-- **Site URL:** `https://tu-dominio.example`
-- **Redirect URL:** `https://tu-dominio.example/auth/confirm`
-
-Abre `https://tu-dominio.example/setup`, crea el administrador y guarda sus credenciales en un gestor de contraseñas antes de compartir el enlace.
-
-### 3. Comprueba el cron diario
-
-[`vercel.json`](vercel.json) programa `/api/cron/recurring` una vez al día para procesar movimientos recurrentes. Vercel envía `CRON_SECRET` automáticamente. No abras esa ruta sin autorización: debe responder `401` por diseño.
-
-Vercel puede ejecutar el cron dentro de la hora programada, no en un minuto exacto. La app también revisa vencimientos al entrar y evita crear duplicados.
-
-## Personalizar tu fork
-
-- Cambia colores, tipografía y animaciones en [`src/app/globals.css`](src/app/globals.css).
-- Ajusta navegación y módulos visibles en [`src/components/app-shell/nav.ts`](src/components/app-shell/nav.ts).
-- Revisa el alcance funcional y las decisiones del producto en [`docs/SPEC.md`](docs/SPEC.md).
-- Mantén separados los entornos de desarrollo y producción. Prueba las migraciones en desarrollo antes de publicarlas.
-
-## Seguridad y mantenimiento
-
-- Los buckets `receipts` e `inventory` son privados; no los hagas públicos para resolver un problema de acceso.
-- Las políticas de Supabase controlan los permisos; ocultar un enlace no sustituye esa protección.
-- Descarga periódicamente el respaldo JSON desde **Ajustes** y conserva por separado los archivos de Storage. El respaldo no incluye contraseñas ni los objetos privados de Storage.
-- Supabase puede pausar proyectos gratuitos por inactividad. Reactiva el proyecto desde su panel si sucede y entra a la app para procesar pendientes.
-- La recuperación de contraseña por correo requiere configurar SMTP en Supabase si deseas ofrecerla a usuarios finales.
+</details>
 
 ## Licencia
 
-Este repositorio aún no declara una licencia. Antes de hacerlo público, añade una licencia que defina cómo otros pueden usar, modificar y redistribuir el código.
+El repositorio todavía no declara una licencia de código abierto. Consulta al titular antes de reutilizar, modificar o redistribuir el código.
