@@ -1,10 +1,12 @@
 import Form from "next/form";
+import { z } from "zod";
 import { FilterPanel } from "@/components/ui/filter-panel";
 import { ExportButtons } from "@/features/exports/components/export-buttons";
 import Link from "next/link";
 import { QuickEntry } from "@/features/transactions/components/quick-entry";
 import { TransactionDialog } from "@/features/transactions/components/transaction-dialog";
 import { BulkToolbar } from "@/features/transactions/components/bulk-toolbar";
+import { MovementPeriodPicker } from "@/features/transactions/components/movement-period-picker";
 import { PaymentMethodBadge } from "@/features/transactions/components/payment-method-badge";
 import { CategoryIcon } from "@/features/catalogs/components/category-icon";
 import { ConfirmScheduledMovement } from "@/features/transactions/components/confirm-scheduled-movement";
@@ -43,9 +45,13 @@ export default async function TransactionsPage({
   const raw = await searchParams;
   const first = (key: string) =>
     typeof raw[key] === "string" ? (raw[key] as string) : "";
+  const date = z.string().date();
+  const range = [date.safeParse(first("from")).data, date.safeParse(first("to")).data];
+  if (range[0] && range[1] && range[0] > range[1]) range.reverse();
+  const [from, to] = range;
   const filters: Filters = {
-    from: first("from"),
-    to: first("to"),
+    from,
+    to,
     type: first("type"),
     status: first("status"),
     account: first("account"),
@@ -103,6 +109,7 @@ export default async function TransactionsPage({
           </div>
         )}
       </header>
+      <MovementPeriodPicker filters={filters} today={options.today} />
       <ExportButtons target="transactions" />
       <FilterPanel>
         <Form
@@ -115,6 +122,7 @@ export default async function TransactionsPage({
               className={selectClass}
               type="date"
               name="from"
+              key={filters.from ?? "from"}
               defaultValue={filters.from}
             />
           </label>
@@ -124,6 +132,7 @@ export default async function TransactionsPage({
               className={selectClass}
               type="date"
               name="to"
+              key={filters.to ?? "to"}
               defaultValue={filters.to}
             />
           </label>
