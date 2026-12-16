@@ -13,7 +13,7 @@ export async function sendPush(
   const validated = pushSubscriptionSchema.parse(subscription);
   return webpush.sendNotification(
     validated,
-    JSON.stringify({ title: "Casa & Finanzas", ...payload }),
+    JSON.stringify({ title: "Quipu", ...payload }),
     {
       vapidDetails: { subject, publicKey, privateKey },
       timeout: 10000,

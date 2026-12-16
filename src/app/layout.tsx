@@ -4,6 +4,7 @@ import { ThemeProvider } from "next-themes";
 import { AccentScript } from "@/components/accent-script";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { brand } from "@/lib/brand";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
@@ -13,12 +14,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Casa & Finanzas", template: "%s · Casa & Finanzas" },
-  description: "El sistema compartido para ordenar las finanzas de tu hogar.",
-  applicationName: "Casa & Finanzas",
+  title: { default: brand.name, template: `%s · ${brand.name}` },
+  description: brand.description,
+  applicationName: brand.name,
   appleWebApp: {
     capable: true,
-    title: "Casa & Finanzas",
+    title: brand.name,
     statusBarStyle: "default",
   },
 };

@@ -34,7 +34,7 @@ function saveFile(file: Blob, name: string) {
 /** Descarga desde fuera de ExportButtons (p. ej. un menú), con aviso si falla. */
 export async function downloadExport(target: string, format: "csv" | "xlsx") {
   try {
-    saveFile(await fetchExport(target, format), `casa-finanzas-${target}.${format}`);
+    saveFile(await fetchExport(target, format), `quipu-${target}.${format}`);
   } catch (error) {
     toast.error(error instanceof Error ? error.message : "No se pudo descargar.");
   }
@@ -71,7 +71,7 @@ export function ExportButtons({
       } else {
         file = await fetchExport(target, format, filters);
       }
-      saveFile(file, `casa-finanzas-${target}.${format}`);
+      saveFile(file, `quipu-${target}.${format}`);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "No se pudo descargar.",

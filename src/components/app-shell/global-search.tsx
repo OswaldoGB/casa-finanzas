@@ -147,7 +147,7 @@ export function GlobalSearch({
           }}
         >
           <DialogTitle className="sr-only">
-            Buscar en Casa & Finanzas
+            Buscar en Quipu
           </DialogTitle>
           <DialogDescription className="sr-only">
             Busca páginas y registros disponibles. Usa las flechas para elegir y

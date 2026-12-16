@@ -1,4 +1,4 @@
-# Casa & Finanzas
+# Quipu
 
 ## Recordatorios, notas y avisos
 

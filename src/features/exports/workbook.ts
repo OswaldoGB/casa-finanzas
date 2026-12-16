@@ -3,7 +3,7 @@ import { cellValue, type ExportRow } from "./format";
 export async function excelFile(sheets: { name: string; rows: ExportRow[] }[]) {
   const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Casa & Finanzas";
+  workbook.creator = "Quipu";
   workbook.created = new Date();
   for (const { name, rows } of sheets) {
     const sheet = workbook.addWorksheet(name.slice(0, 31));

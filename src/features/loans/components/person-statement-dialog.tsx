@@ -170,7 +170,7 @@ export function PersonStatementDialog({
             )}
             <article className="rounded-md border border-slate-200 bg-white p-3 text-slate-950 sm:p-5">
               <header className="border-b-2 border-slate-900 pb-3">
-                <p className="text-[10px] font-semibold tracking-widest text-slate-600 uppercase">Casa &amp; Finanzas · {current.byPaymentMethod ? "Compras por método de pago" : "Estado de cuenta"}</p>
+                <p className="text-[10px] font-semibold tracking-widest text-slate-600 uppercase">Quipu · {current.byPaymentMethod ? "Compras por método de pago" : "Estado de cuenta"}</p>
                 <h3 className="mt-1 break-words text-xl font-semibold">{current.name}</h3>
                 <p className="text-xs text-slate-600">{current.from ? `${current.from} al ${current.to}` : `Al cierre del ${current.to}`} · USD</p>
                 <p className="text-xs text-slate-600">{current.includeClosed ? "Historial completo" : "Préstamos con saldo al corte"}</p>

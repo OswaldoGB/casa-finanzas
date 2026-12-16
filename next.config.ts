@@ -17,6 +17,12 @@ function buildCommitSha() {
 
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_COMMIT_SHA: buildCommitSha() },
+  async redirects() {
+    return [
+      { source: "/icon", destination: "/icons/app-512.png?v=quipu", permanent: false },
+      { source: "/apple-icon", destination: "/apple-icon.png", permanent: false },
+    ];
+  },
   images: {
     remotePatterns: [
       {

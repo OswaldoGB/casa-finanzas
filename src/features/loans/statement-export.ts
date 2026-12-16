@@ -49,7 +49,7 @@ export function renderStatement(
     ctx.fillStyle = "#172436";
     ctx.fillRect(margin, 50, width - margin * 2, 3);
     y = 72;
-    write(report.byPaymentMethod ? "CASA & FINANZAS  /  COMPRAS POR MÉTODO DE PAGO" : "CASA & FINANZAS  /  ESTADO DE CUENTA", 17, "#425167", 700);
+    write(report.byPaymentMethod ? "QUIPU  /  COMPRAS POR MÉTODO DE PAGO" : "QUIPU  /  ESTADO DE CUENTA", 17, "#425167", 700);
     y = 121;
     write(report.name, 36, "#172436", 700);
     y = 151;

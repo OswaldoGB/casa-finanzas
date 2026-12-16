@@ -12,7 +12,7 @@ export default function AuthLayout({
         <ThemeToggle />
       </div>
       <div className="w-full max-w-sm">
-        <BrandLockup className="mb-8 justify-center [&>span]:text-xl [&>svg]:size-10" />
+        <BrandLockup showTagline className="mb-8 justify-center [&>img]:size-12" />
         <div className="bg-card rounded-2xl border p-6 shadow-xs">
           {children}
         </div>

@@ -27,7 +27,7 @@ export async function GET(request: Request) {
           format === "csv"
             ? "text/csv; charset=utf-8"
             : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="casa-finanzas-${target}.${format}"`,
+        "Content-Disposition": `attachment; filename="quipu-${target}.${format}"`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },

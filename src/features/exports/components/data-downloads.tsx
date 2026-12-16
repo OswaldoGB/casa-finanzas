@@ -23,8 +23,8 @@ export function DataDownloads({ month }: { month: string }) {
       link.href = url;
       link.download =
         format === "json"
-          ? "respaldo-casa-finanzas.json"
-          : `casa-finanzas-${selectedMonth}.xlsx`;
+          ? "respaldo-quipu.json"
+          : `quipu-${selectedMonth}.xlsx`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {

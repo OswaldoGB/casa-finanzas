@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "Formato no válido." }, { status: 400 });
   try {
     let body: string | ArrayBuffer;
-    let filename = "respaldo-casa-finanzas.json";
+    let filename = "respaldo-quipu.json";
     if (format === "json")
       body = JSON.stringify(await householdBackup(), null, 2);
     else {
@@ -76,7 +76,7 @@ export async function GET(request: Request) {
         ],
       });
       body = await excelFile(sheets);
-      filename = `casa-finanzas-${month}.xlsx`;
+      filename = `quipu-${month}.xlsx`;
     }
     return new Response(body, {
       headers: {
