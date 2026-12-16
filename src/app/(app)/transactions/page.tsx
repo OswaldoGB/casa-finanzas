@@ -11,7 +11,6 @@ import { ConfirmScheduledMovement } from "@/features/transactions/components/con
 import {
   getTransactionOptions,
   getTransactions,
-  getPatrimonyMovements,
   type Filters,
 } from "@/features/transactions/queries";
 
@@ -70,10 +69,9 @@ export default async function TransactionsPage({
     if (next > 1) params.set("page", String(next));
     return params.size ? `/transactions?${params}` : "/transactions";
   }
-  const [{ transactions, hasNextPage }, options, patrimony] = await Promise.all([
+  const [{ transactions, hasNextPage, patrimony }, options] = await Promise.all([
     getTransactions(filters, page),
     getTransactionOptions(),
-    page === 1 ? getPatrimonyMovements(filters) : [],
   ]);
   const methods = new Map(options.methods.map((item) => [item.id, item]));
   const accounts = new Map(options.accounts.map((item) => [item.id, item.type]));
@@ -81,7 +79,10 @@ export default async function TransactionsPage({
   const members = new Map(
     options.members.map((member) => [member.id, member.full_name]),
   );
-  const days = Map.groupBy(transactions, (item) => item.date);
+  const transactionsByDay = Map.groupBy(transactions, (item) => item.date);
+  const patrimonyByDay = Map.groupBy(patrimony, (item) => item.booked_on);
+  const days = [...new Set([...transactionsByDay.keys(), ...patrimonyByDay.keys()])]
+    .sort((a, b) => b.localeCompare(a));
   const selectClass =
     "border-input bg-background h-10 rounded-lg border px-2 text-sm";
   return (
@@ -102,40 +103,6 @@ export default async function TransactionsPage({
           </div>
         )}
       </header>
-      {patrimony.length > 0 && (
-        <section aria-labelledby="patrimony-movements-title" className="bg-card rounded-2xl border">
-          <header className="border-b px-4 py-3">
-            <h2 id="patrimony-movements-title" className="font-semibold">Débitos al patrimonio</h2>
-            <p className="text-muted-foreground mt-1 text-xs">Cuotas que entraron al patrimonio en un corte o en la fecha programada. Estos débitos explican el cambio en Inicio sin registrar otro pago.</p>
-          </header>
-          <ul className="divide-y">
-            {patrimony.map((row) => (
-              <li key={`${row.kind}:${row.plan_id}:${row.booked_on}`}>
-                <details className="px-4 py-3">
-                  <summary className="cursor-pointer text-sm">
-                    <span className="inline-flex w-[calc(100%-1.25rem)] items-start justify-between gap-2 align-top">
-                      <span className="min-w-0">
-                        <span className="block break-words font-medium">{row.description || "Compra con tarjeta"}</span>
-                        <span className="text-muted-foreground block text-xs">{row.kind === "installment" ? `Cuota ${row.installment}/${row.total_installments} al corte` : "Cuota staged"} · {row.booked_on} · {row.card_name}</span>
-                      </span>
-                      <strong className="text-destructive shrink-0 tabular-nums">−{money.format(row.amount)}</strong>
-                    </span>
-                  </summary>
-                  <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                    <dt>Compra original</dt><dd>{row.purchase_on} · {money.format(row.purchase_amount)}</dd>
-                    <dt>{row.kind === "installment" ? "Fecha de corte" : "Fecha del débito previsto"}</dt><dd>{row.booked_on}</dd>
-                    <dt>Tarjeta</dt><dd>{row.card_name}</dd>
-                    {row.kind === "installment" && <><dt>Monto de la cuota</dt><dd>{money.format(row.installment_amount)}</dd></>}
-                    {row.kind === "staged" && row.source_name && <><dt>Cuenta prevista para el pago</dt><dd>{row.source_name}</dd></>}
-                    {row.due_on && <><dt>Fecha de pago del corte</dt><dd>{row.due_on}</dd></>}
-                  </dl>
-                  {row.purchase_id && <Link href={`/transactions/${row.purchase_id}`} scroll={false} className="text-primary mt-3 inline-block text-sm underline">{row.kind === "installment" ? "Ver compra original" : "Ver compra y abonos"}</Link>}
-                </details>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       <ExportButtons target="transactions" />
       <FilterPanel>
         <Form
@@ -277,7 +244,7 @@ export default async function TransactionsPage({
       {options.canEdit && transactions.length > 0 && (
         <BulkToolbar categories={options.categories} />
       )}
-      {transactions.length === 0 ? (
+      {days.length === 0 ? (
         <div className="bg-card rounded-2xl border border-dashed px-6 py-14 text-center">
           <p className="font-medium">No hay movimientos con estos filtros.</p>
           {options.canEdit && (
@@ -291,7 +258,8 @@ export default async function TransactionsPage({
         </div>
       ) : (
         <div className="stagger space-y-5">
-          {[...days].map(([day, items]) => {
+          {days.map((day) => {
+            const items = transactionsByDay.get(day) ?? [];
             const income = items
               .filter(
                 (item) => item.status === "posted" && item.type === "income",
@@ -317,6 +285,34 @@ export default async function TransactionsPage({
                   </p>
                 </header>
                 <ul className="divide-y">
+                  {(patrimonyByDay.get(day) ?? []).map((row) => (
+                    <li key={`${row.kind}:${row.plan_id}:${row.booked_on}`} className="bg-primary/5">
+                      <details className="px-4 py-3">
+                        <summary className="cursor-pointer text-sm">
+                          <span className="inline-flex w-[calc(100%-1.25rem)] items-start justify-between gap-2 align-top">
+                            <span className="min-w-0">
+                              <span className="block break-words font-medium">{row.description || "Compra con tarjeta"}</span>
+                              <span className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
+                                <span className="bg-primary/15 text-primary rounded-full px-1.5 py-0.5 font-medium">Patrimonio</span>
+                                <span>{row.kind === "installment" ? `Cuota ${row.installment}/${row.total_installments} al corte` : "Cuota staged"} · {row.card_name}</span>
+                              </span>
+                            </span>
+                            <strong className="text-destructive shrink-0 tabular-nums">−{money.format(row.amount)}</strong>
+                          </span>
+                        </summary>
+                        <p className="text-muted-foreground mt-3 text-xs">Ajuste informativo del patrimonio de Inicio.</p>
+                        <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                          <dt>Compra original</dt><dd>{row.purchase_on} · {money.format(row.purchase_amount)}</dd>
+                          <dt>{row.kind === "installment" ? "Fecha de corte" : "Fecha del débito previsto"}</dt><dd>{row.booked_on}</dd>
+                          <dt>Tarjeta</dt><dd>{row.card_name}</dd>
+                          {row.kind === "installment" && <><dt>Monto de la cuota</dt><dd>{money.format(row.installment_amount)}</dd></>}
+                          {row.kind === "staged" && row.source_name && <><dt>Cuenta prevista para el pago</dt><dd>{row.source_name}</dd></>}
+                          {row.due_on && <><dt>Fecha de pago del corte</dt><dd>{row.due_on}</dd></>}
+                        </dl>
+                        {row.purchase_id && <Link href={`/transactions/${row.purchase_id}`} scroll={false} className="text-primary mt-3 inline-block text-sm underline">{row.kind === "installment" ? "Ver compra original" : "Ver compra y abonos"}</Link>}
+                      </details>
+                    </li>
+                  ))}
                   {items.map((item) => {
                     const category = item.category_id
                       ? categories.get(item.category_id)

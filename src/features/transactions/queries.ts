@@ -83,7 +83,7 @@ export async function getTransactionOptions() {
 
 export const transactionsPageSize = 50;
 
-export async function getPatrimonyMovements(filters: Filters) {
+async function getPatrimonyMovements(filters: Filters) {
   if (filters.type || filters.status || filters.category || filters.method || filters.user || filters.project || filters.q)
     return [];
   const { supabase, profile, permissions } = await requireModule("transactions");
@@ -101,11 +101,13 @@ export async function getPatrimonyMovements(filters: Filters) {
   return [
     ...staged.data.map((row) => ({ ...row, kind: "staged" as const })),
     ...installments.data.map((row) => ({ ...row, kind: "installment" as const })),
-  ].sort((a, b) => b.booked_on.localeCompare(a.booked_on)).slice(0, 30);
+  ];
 }
 
 export async function getTransactions(filters: Filters = {}, page = 1) {
   const offset = (page - 1) * transactionsPageSize;
+  // Read the previous page's last date to assign cut debits to only one page.
+  const leadingRow = offset > 0 ? 1 : 0;
   const { supabase, profile } = await requireModule("transactions");
   let query = supabase
     .from("transactions")
@@ -114,7 +116,7 @@ export async function getTransactions(filters: Filters = {}, page = 1) {
     .order("date", { ascending: false })
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
-    .range(offset, offset + transactionsPageSize);
+    .range(offset - leadingRow, offset + transactionsPageSize);
   if (filters.from && /^\d{4}-\d{2}-\d{2}$/.test(filters.from))
     query = query.gte("date", filters.from);
   if (filters.to && /^\d{4}-\d{2}-\d{2}$/.test(filters.to))
@@ -148,14 +150,26 @@ export async function getTransactions(filters: Filters = {}, page = 1) {
     );
   const { data, error } = await query;
   if (error) throw new Error("No se pudieron cargar los movimientos.");
-  const transactions = data.slice(0, transactionsPageSize);
+  const transactions = data.slice(leadingRow, leadingRow + transactionsPageSize);
+  const hasNextPage = data.length > leadingRow + transactionsPageSize;
+  const previousDate = leadingRow ? data[0]?.date : undefined;
+  const lastDate = transactions.at(-1)?.date;
+  let through = filters.to;
+  if (previousDate) {
+    const day = new Date(`${previousDate}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() - 1);
+    through = day.toISOString().slice(0, 10);
+  }
+  const patrimony = (page === 1 || lastDate)
+    ? getPatrimonyMovements({ ...filters, from: hasNextPage ? lastDate : filters.from, to: through })
+    : Promise.resolve([]);
   // Préstamos y abonos: descripción armada con la persona, la fecha y los ítems.
   const loanIds = [...new Set(transactions.flatMap((t) => (t.loan_id ? [t.loan_id] : [])))];
   const expenseIds = transactions.filter((item) => item.type === "expense" && item.status === "posted").map((item) => item.id);
   const goalIds = [...new Set(transactions.flatMap((item) =>
     item.type === "goal_contribution" && item.savings_goal_id ? [item.savings_goal_id] : [],
   ))];
-  const [[loans, loanItems], staged, provisions] = await Promise.all([
+  const [[loans, loanItems], staged, provisions, patrimonyRows] = await Promise.all([
     loanIds.length ? Promise.all([
         supabase.from("loans").select("id,debtor,direction,date,notes").in("id", loanIds),
         supabase.from("loan_purchase_items").select("loan_id,name,quantity").in("loan_id", loanIds),
@@ -166,6 +180,7 @@ export async function getTransactions(filters: Filters = {}, page = 1) {
     goalIds.length
       ? supabase.from("savings_goals").select("id").eq("type", "provision").in("id", goalIds)
       : { data: [] },
+    patrimony,
   ]);
   const stagedIds = new Set((staged.data ?? []).map((row) => row.transaction_id));
   const provisionIds = new Set((provisions.data ?? []).map((row) => row.id));
@@ -188,7 +203,8 @@ export async function getTransactions(filters: Filters = {}, page = 1) {
           : null,
       };
     }),
-    hasNextPage: data.length > transactionsPageSize,
+    patrimony: patrimonyRows,
+    hasNextPage,
   };
 }
 
