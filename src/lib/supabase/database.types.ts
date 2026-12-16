@@ -142,7 +142,7 @@ type LoanPurchaseReference = {
 
 type PurchasePlan = { id: string; household_id: string; track_id: string; account_id: string; planned_on: string; amount: number; fixed: boolean; automatic_by: string | null; automatic_to: string | null; automatic_transfer_id: string | null; automatic_error: string | null };
 
-type IncomeProvisionRule = { goal_id: string; household_id: string; income_rule_id: string | null; starts_on: string; calculation: "fixed" | "percent" | "target"; value: number; automatic: boolean; priority: number; frequency: import("@/features/finance/recurrence").RecurrenceFrequency | null; next_date: string | null; uncapped: boolean };
+type IncomeProvisionRule = { goal_id: string; household_id: string; income_rule_id: string | null; starts_on: string; calculation: "fixed" | "percent" | "target"; value: number; automatic: boolean; priority: number; frequency: import("@/features/finance/recurrence").RecurrenceFrequency | null; next_date: string | null; next_advance_on: string | null; uncapped: boolean };
 type IncomeProvisionEntry = { id: string; household_id: string; goal_id: string; income_id: string | null; scheduled_on: string; requested: number; applied: number; pending: number };
 
 type RecurringOverride = {
@@ -176,6 +176,7 @@ type Overrides = {
     Args: { p_goal_id: string; p_rule_id: string | null; p_starts_on: string; p_calculation: string; p_value: number; p_automatic: boolean; p_priority: number; p_frequency: IncomeProvisionRule["frequency"]; p_uncapped: boolean };
     Returns: undefined;
   };
+  advance_calendar_provision: { Args: { p_goal_id: string; p_slot: string; p_date: string | null }; Returns: undefined };
   apply_income_provision: { Args: { p_id: string }; Returns: number };
   prepare_income_provisions: { Args: { p_household: string; p_today: string }; Returns: undefined };
 

@@ -75,3 +75,21 @@ export async function approveIncomeProvision(
     revalidatePath(path);
   return { ok: `Se apartaron ${formatUSD(data)}.` };
 }
+
+export async function advanceProvision(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, profile, permissions } = await requireModule("savings", "edit");
+  if (!canAccess(profile.role, permissions, "transactions", "edit"))
+    return { error: "Necesitas permiso para editar movimientos." };
+  const parsed = z.object({
+    goal: uuid,
+    slot: z.string().date(),
+    date: z.union([z.string().date(), z.literal("")]),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: "Revisa la fecha del aporte." };
+  const { goal, slot, date } = parsed.data;
+  const { error } = await supabase.rpc("advance_calendar_provision", { p_goal_id: goal, p_slot: slot, p_date: date || null });
+  if (error) return { error: error.message };
+  for (const path of ["/savings", "/provisions", "/dashboard", "/projections", "/transactions"])
+    revalidatePath(path);
+  return { ok: date ? "Adelanto guardado." : "Fecha habitual restaurada." };
+}

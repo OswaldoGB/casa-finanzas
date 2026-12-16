@@ -127,6 +127,7 @@ export function ProvisionScheduleFields({
         missing: uncapped && calculation === "fixed" ? Infinity : goal.target_amount - goal.balance, targetDate: goal.target_date,
         income: next?.amount ?? null,
         available: goal.account_id ? data.provisionAvailable[goal.account_id] : undefined,
+        advanceOn: calendar && rule && rule.frequency === frequency && rule.starts_on === startDate ? rule.next_advance_on : undefined,
       })
     : [];
   return (

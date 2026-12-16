@@ -57,6 +57,41 @@ it("crea una provisión virtual sin tope con su regla o revierte ambos cambios",
   }
 });
 
+it("adelanta un aporte de calendario una sola vez y mantiene la siguiente fecha", async () => {
+  await db.exec("begin");
+  try {
+    const { rows: [dates] } = await db.query<{ advance: string; slot: string; next: string }>(
+      `select (day+3)::text as advance,(day+10)::text as slot,(day+17)::text as next
+       from (select (now() at time zone timezone)::date as day from households where id=$1) h`, [home],
+    );
+    const fund = JSON.stringify({ name: "Fondo con adelanto", target_amount: 100, color: "#10b981", icon: "house" });
+    const { rows: [created] } = await db.query<{ id: string }>(
+      "select create_scheduled_provision($1,null,$2,'fixed',10,true,100,'weekly',false) as id", [fund, dates.slot],
+    );
+    const advance = (date: string | null) =>
+      db.query("select advance_calendar_provision($1,$2,$3)", [created.id, dates.slot, date]);
+    await advance(dates.advance);
+    await advance(null);
+    await db.query("select prepare_income_provisions($1,$2)", [home, dates.advance]);
+    expect((await db.query("select id from income_provision_entries where goal_id=$1", [created.id])).rows).toEqual([]);
+    await advance(dates.advance);
+    for (const day of [dates.advance, dates.advance, dates.slot])
+      await db.query("select prepare_income_provisions($1,$2)", [home, day]);
+    expect((await db.query("select next_date::text,next_advance_on from income_provision_rules where goal_id=$1", [created.id])).rows)
+      .toEqual([{ next_date: dates.next, next_advance_on: null }]);
+    await db.query("select prepare_income_provisions($1,$2)", [home, dates.next]);
+    expect((await db.query(
+      "select e.scheduled_on::text,t.date::text,t.amount::text from income_provision_entries e join income_provision_movements m on m.entry_id=e.id join transactions t on t.id=m.contribution_id where e.goal_id=$1 order by e.scheduled_on",
+      [created.id],
+    )).rows).toEqual([
+      { scheduled_on: dates.slot, date: dates.advance, amount: "10.00" },
+      { scheduled_on: dates.next, date: dates.next, amount: "10.00" },
+    ]);
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
 const move = (type: string, amount: number) =>
   db.query(
     `insert into transactions(household_id,created_by,type,amount,date,savings_goal_id)

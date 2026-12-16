@@ -5,6 +5,7 @@ import { provisionPlan } from "@/features/savings/paydays";
 import { provisionPreview } from "@/features/savings/provision-preview";
 import { approveIncomeProvision } from "@/features/savings/income-provision-actions";
 import { IncomeProvisionPanel } from "@/features/savings/components/income-provision-panel";
+import { AdvanceProvisionDialog } from "@/features/savings/components/advance-provision-dialog";
 import { NewProvisionDialog } from "@/features/savings/components/new-provision-dialog";
 import { ProvisionHistory } from "@/features/savings/components/provision-history";
 import { DeleteGoalForm, GoalForm, GoalOperationForm, RedeemExpenseForm, RestartProvisionForm } from "@/features/savings/components/savings-forms";
@@ -53,8 +54,11 @@ export default async function ProvisionsPage() {
       value: rule.value, missing: rule.uncapped ? Infinity : fund.target_amount - fund.balance, targetDate: fund.target_date,
       income: income?.amount ?? null, available: undefined,
       through: first > through ? first : through,
+      advanceOn: rule.next_advance_on,
     }).map(({ date, requested }) => ({
-      fund, date, amount: requested, label: income ? `Al recibir ${income.name}` : rule.automatic ? "Automático" : "Por confirmar",
+      fund, date, amount: requested, label: date === rule.next_advance_on
+        ? `Adelantado del ${dateLabel(first)} · ${rule.automatic ? "Automático" : "Por confirmar"}`
+        : income ? `Al recibir ${income.name}` : rule.automatic ? "Automático" : "Por confirmar",
     }));
   }).sort((a, b) => a.date.localeCompare(b.date) || a.fund.name.localeCompare(b.fund.name));
   const upcoming = schedule.filter((item) => item.date <= through);
@@ -139,7 +143,8 @@ export default async function ProvisionsPage() {
         <div className="grid items-start gap-4 md:grid-cols-2">
           {funds.map((fund) => {
             const FundIcon = fundIcons.get(fund.icon) ?? PiggyBank;
-            const uncapped = data.provisionRules.some((rule) => rule.goal_id === fund.id && rule.uncapped);
+            const rule = data.provisionRules.find((item) => item.goal_id === fund.id);
+            const uncapped = rule?.uncapped;
             const next = schedule.find((entry) => entry.fund.id === fund.id);
             const spent = data.goalExpenses
               .filter((expense) => expense.goalId === fund.id && expense.date.startsWith(month))
@@ -173,6 +178,10 @@ export default async function ProvisionsPage() {
                         <GoalOperationForm goal={fund} accounts={data.accounts} today={data.today} />
                       </DialogContent>
                     </Dialog>
+                    {rule?.frequency && !rule.income_rule_id && rule.next_date && rule.next_date > data.today && (
+                      <AdvanceProvisionDialog goal={fund.id} name={fund.name} today={data.today} slot={rule.next_date}
+                        advanceOn={rule.next_advance_on} automatic={rule.automatic} />
+                    )}
                     {fund.balance > 0 && (
                       <Dialog>
                         <DialogTrigger className="rounded-lg border px-3 py-2 text-sm">Cargar gasto</DialogTrigger>

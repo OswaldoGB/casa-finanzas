@@ -15,9 +15,11 @@ export function provisionPreview(input: {
   income: number | null;
   available: number | undefined;
   through?: string;
+  advanceOn?: string | null;
 }) {
   const rows: { date: string; requested: number; availableAfter: number | undefined }[] = [];
   let date = input.first;
+  const effectiveDate = (slot: string) => slot === input.first ? input.advanceOn ?? slot : slot;
   let remaining = Math.max(0, Math.round(input.missing * 100));
   let available = input.available === undefined ? undefined : decimalToCents(input.available);
   const income = input.income === null ? null : decimalToCents(input.income);
@@ -33,7 +35,7 @@ export function provisionPreview(input: {
   for (
     let i = 0;
     i < (input.through ? 31 : 3) && remaining > 0 &&
-      (!input.end || date <= input.end) && (!input.through || date <= input.through);
+      (!input.end || date <= input.end) && (!input.through || effectiveDate(date) <= input.through);
     i++
   ) {
     const target = input.calculation === "target"
@@ -51,7 +53,7 @@ export function provisionPreview(input: {
     } else {
       remaining -= requested;
     }
-    rows.push({ date, requested: requested / 100, availableAfter: available === undefined ? undefined : available / 100 });
+    rows.push({ date: effectiveDate(date), requested: requested / 100, availableAfter: available === undefined ? undefined : available / 100 });
     date = next(date);
     targetSlots--;
   }

@@ -14,6 +14,14 @@ export default {
       ],
     },
     {
+      title: "Adelantar el próximo aporte",
+      steps: [
+        "En un fondo programado por calendario, abre **Adelantar aporte** y elige la nueva fecha.",
+        "La app mantiene el importe y el modo de registro de tu regla. Después del adelanto, los siguientes aportes siguen el calendario original.",
+        "Puedes editar el adelanto o restaurar la fecha habitual mientras el aporte siga programado. Los fondos vinculados a un ingreso siguen la fecha en que ese ingreso queda publicado.",
+      ],
+    },
+    {
       title: "Usar el fondo",
       steps: [
         "Abre **Apartar o retirar** para cambiar cuánto queda reservado.",
