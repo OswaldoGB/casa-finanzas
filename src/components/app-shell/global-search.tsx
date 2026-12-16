@@ -7,6 +7,7 @@ import { NAV, SETTINGS_ITEM } from "./nav";
 import { canAccess, type PermissionMap } from "@/features/permissions/modules";
 import { MovementTypeBadge } from "@/features/transactions/components/movement-type-badge";
 import { PaymentMethodBadge } from "@/features/transactions/components/payment-method-badge";
+import { LoanPreview } from "@/features/loans/components/loan-preview";
 import { TransactionPreview } from "@/features/transactions/components/transaction-preview";
 import type { SearchResult } from "@/features/search/search";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export function GlobalSearch({
   const router = useRouter();
   const searchInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
-  const [selectedMovement, setSelectedMovement] = useState<SearchResult>();
+  const [selectedResult, setSelectedResult] = useState<SearchResult>();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<{
     query: string;
@@ -60,7 +61,7 @@ export function GlobalSearch({
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setSelectedMovement(undefined);
+        setSelectedResult(undefined);
         setOpen((value) => !value);
       }
     };
@@ -98,13 +99,22 @@ export function GlobalSearch({
 
   function navigate(href: string) {
     setOpen(false);
+    setSelectedResult(undefined);
     setQuery("");
     router.push(href);
   }
 
   function selectResult(result: SearchResult) {
-    if (result.id.startsWith("transactions:")) setSelectedMovement(result);
+    if (result.id.startsWith("transactions:") || result.id.startsWith("loans:")) setSelectedResult(result);
     else navigate(result.href);
+  }
+
+  function backToResults() {
+    setSelectedResult(undefined);
+    requestAnimationFrame(() => {
+      if (window.matchMedia("(pointer: fine)").matches)
+        searchInput.current?.focus({ preventScroll: true });
+    });
   }
 
   return (
@@ -125,148 +135,150 @@ export function GlobalSearch({
       </Button>
       <Dialog open={open} onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setSelectedMovement(undefined);
+        if (!next) setSelectedResult(undefined);
       }}>
         <DialogContent
-          className={selectedMovement ? "gap-0 overflow-y-auto p-0 sm:max-w-lg" : "top-[15%] translate-y-0 gap-0 p-1 sm:max-w-lg"}
-          showCloseButton={Boolean(selectedMovement)}
+          className={selectedResult ? "gap-0 p-0 sm:max-w-lg lg:top-[15%] lg:max-w-4xl lg:translate-y-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:overflow-hidden" : "top-[15%] translate-y-0 gap-0 p-1 sm:max-w-lg"}
+          showCloseButton={Boolean(selectedResult)}
           onOpenAutoFocus={(event) => {
             if (!window.matchMedia("(pointer: fine)").matches || !(event.target instanceof HTMLElement)) return;
             event.preventDefault();
             event.target.querySelector("input")?.focus({ preventScroll: true });
           }}
         >
-          {selectedMovement ? (
-            <TransactionPreview
-              key={selectedMovement.id}
-              id={selectedMovement.id.slice("transactions:".length)}
-              title={selectedMovement.title}
-              onBack={() => {
-                setSelectedMovement(undefined);
-                if (window.matchMedia("(pointer: fine)").matches)
-                  requestAnimationFrame(() => searchInput.current?.focus({ preventScroll: true }));
-              }}
-              onOpenFull={() => { setOpen(false); setSelectedMovement(undefined); }}
-            />
-          ) : (
-            <>
-              <DialogTitle className="sr-only">
-                Buscar en Casa & Finanzas
-              </DialogTitle>
-              <DialogDescription className="sr-only">
-                Busca páginas y registros disponibles. Usa las flechas para elegir y
-                Enter para abrir.
-              </DialogDescription>
-              <Command shouldFilter={false}>
-                <CommandInput
-                  ref={searchInput}
-                  value={query}
-                  onValueChange={setQuery}
-                  placeholder="Buscar páginas, cuentas, movimientos…"
-                  aria-label="Buscar páginas y registros"
-                  maxLength={80}
-                />
-                <CommandList>
-                  {matchingNavigation.length > 0 && (
-                    <CommandGroup heading="Ir a">
-                      {matchingNavigation.map((item) => (
-                        <CommandItem
-                          key={item.href}
-                          value={item.href}
-                          onSelect={() => navigate(item.href)}
-                        >
-                          <item.icon aria-hidden />
-                          {item.label}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  )}
-                  {!term && (
-                    <CommandGroup heading="Crear">
-                      {canAccess(role, permissions, "reminders", "edit") && (
-                        <CommandItem
-                          value="new-reminder"
-                          onSelect={() => navigate("/reminders?new=1")}
-                        >
-                          Nuevo recordatorio
-                        </CommandItem>
-                      )}
-                      {canAccess(role, permissions, "projects", "edit") && (
-                        <CommandItem
-                          value="new-trip"
-                          onSelect={() => navigate("/trips?new=1")}
-                        >
-                          Crear viaje
-                        </CommandItem>
-                      )}
-                      {canAccess(role, permissions, "transactions", "edit") && (
-                        <CommandItem
-                          value="new-transaction"
-                          onSelect={() => navigate("/transactions/new")}
-                        >
-                          Registrar movimiento
-                        </CommandItem>
-                      )}
-                      {canAccess(role, permissions, "shopping_lists", "edit") && (
-                        <CommandItem
-                          value="new-list"
-                          onSelect={() => navigate("/lists/new")}
-                        >
-                          Crear lista de compra
-                        </CommandItem>
-                      )}
-                    </CommandGroup>
-                  )}
-                  {results.length > 0 && (
-                    <CommandGroup heading="Registros">
-                      {results.map((result) => (
-                        <CommandItem
-                          key={result.id}
-                          value={result.id}
-                          onSelect={() => selectResult(result)}
-                        >
-                          <span className="min-w-0 flex-1 truncate">
-                            {result.title}
+          <DialogTitle className="sr-only">
+            Buscar en Casa & Finanzas
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            Busca páginas y registros disponibles. Usa las flechas para elegir y
+            Enter para abrir.
+          </DialogDescription>
+          <div className={selectedResult ? "hidden min-w-0 lg:block lg:self-start lg:p-1" : "min-w-0"}>
+            <Command shouldFilter={false}>
+              <CommandInput
+                ref={searchInput}
+                value={query}
+                onValueChange={setQuery}
+                placeholder="Buscar páginas, cuentas, movimientos…"
+                aria-label="Buscar páginas y registros"
+                maxLength={80}
+              />
+              <CommandList>
+                {matchingNavigation.length > 0 && (
+                  <CommandGroup heading="Ir a">
+                    {matchingNavigation.map((item) => (
+                      <CommandItem
+                        key={item.href}
+                        value={item.href}
+                        onSelect={() => navigate(item.href)}
+                      >
+                        <item.icon aria-hidden />
+                        {item.label}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+                {!term && (
+                  <CommandGroup heading="Crear">
+                    {canAccess(role, permissions, "reminders", "edit") && (
+                      <CommandItem
+                        value="new-reminder"
+                        onSelect={() => navigate("/reminders?new=1")}
+                      >
+                        Nuevo recordatorio
+                      </CommandItem>
+                    )}
+                    {canAccess(role, permissions, "projects", "edit") && (
+                      <CommandItem
+                        value="new-trip"
+                        onSelect={() => navigate("/trips?new=1")}
+                      >
+                        Crear viaje
+                      </CommandItem>
+                    )}
+                    {canAccess(role, permissions, "transactions", "edit") && (
+                      <CommandItem
+                        value="new-transaction"
+                        onSelect={() => navigate("/transactions/new")}
+                      >
+                        Registrar movimiento
+                      </CommandItem>
+                    )}
+                    {canAccess(role, permissions, "shopping_lists", "edit") && (
+                      <CommandItem
+                        value="new-list"
+                        onSelect={() => navigate("/lists/new")}
+                      >
+                        Crear lista de compra
+                      </CommandItem>
+                    )}
+                  </CommandGroup>
+                )}
+                {results.length > 0 && (
+                  <CommandGroup heading="Registros">
+                    {results.map((result) => (
+                      <CommandItem
+                        key={result.id}
+                        value={result.id}
+                        onSelect={() => selectResult(result)}
+                        className={selectedResult?.id === result.id ? "bg-accent" : undefined}
+                      >
+                        <span className="min-w-0 flex-1 truncate">
+                          {result.title}
+                        </span>
+                        {result.movement ? (
+                          <span className="flex shrink-0 items-center gap-1.5">
+                            <MovementTypeBadge type={result.movement.type} label={result.movement.isProvision ? "Provisión" : undefined} />
+                            <PaymentMethodBadge transactionType={result.movement.type} method={result.movement.method} accountType={result.movement.accountType} />
                           </span>
-                          {result.movement ? (
-                            <span className="flex shrink-0 items-center gap-1.5">
-                              <MovementTypeBadge type={result.movement.type} label={result.movement.isProvision ? "Provisión" : undefined} />
-                              <PaymentMethodBadge transactionType={result.movement.type} method={result.movement.method} accountType={result.movement.accountType} />
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground text-xs">{result.label}</span>
-                          )}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  )}
-                  <p
-                    className="text-muted-foreground px-3 py-3 text-sm"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    {loading
-                      ? "Buscando…"
-                      : search.query === term && search.error
-                        ? search.error
-                        : term.length === 1
-                          ? "Escribe al menos dos caracteres para buscar registros."
-                          : term.length >= 2 &&
-                              !results.length &&
-                              !matchingNavigation.length
-                            ? "No se encontraron resultados."
-                            : ""}
-                  </p>
-                </CommandList>
-              </Command>
-              <button
-                type="button"
-                className="text-muted-foreground rounded-lg px-3 py-2 text-right text-xs hover:underline"
-                onClick={() => setOpen(false)}
-              >
-                Cerrar · Esc
-              </button>
-            </>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">{result.label}</span>
+                        )}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+                <p
+                  className="text-muted-foreground px-3 py-3 text-sm"
+                  role="status"
+                  aria-live="polite"
+                >
+                  {loading
+                    ? "Buscando…"
+                    : search.query === term && search.error
+                      ? search.error
+                      : term.length === 1
+                        ? "Escribe al menos dos caracteres para buscar registros."
+                        : term.length >= 2 &&
+                            !results.length &&
+                            !matchingNavigation.length
+                          ? "No se encontraron resultados."
+                          : ""}
+                </p>
+              </CommandList>
+            </Command>
+            <button
+              type="button"
+              className="text-muted-foreground rounded-lg px-3 py-2 text-right text-xs hover:underline"
+              onClick={() => setOpen(false)}
+            >
+              Cerrar · Esc
+            </button>
+          </div>
+          {selectedResult && (
+            <aside aria-label="Vista rápida" className="min-w-0 lg:max-h-[70svh] lg:overflow-y-auto lg:border-l">
+              {selectedResult.id.startsWith("loans:") ? (
+                <LoanPreview key={selectedResult.id} id={selectedResult.id.slice("loans:".length)} title={selectedResult.title} onBack={backToResults} />
+              ) : (
+                <TransactionPreview
+                  key={selectedResult.id}
+                  id={selectedResult.id.slice("transactions:".length)}
+                  title={selectedResult.title}
+                  onBack={backToResults}
+                  onOpenFull={() => { setOpen(false); setSelectedResult(undefined); }}
+                />
+              )}
+            </aside>
           )}
         </DialogContent>
       </Dialog>

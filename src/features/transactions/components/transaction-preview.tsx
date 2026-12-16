@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { formatUSD } from "@/lib/format";
 import { transactionTypeLabel } from "../details";
 import { loadTransactionPreview } from "../preview-action";
@@ -57,10 +56,9 @@ export function TransactionPreview({
         <ArrowLeft className="size-4" aria-hidden /> Volver a resultados
       </button>
       <div className="min-w-0">
-        <DialogTitle ref={heading} tabIndex={-1} className="break-words pr-8 text-lg outline-none">
+        <h2 ref={heading} tabIndex={-1} className="break-words pr-8 text-lg font-semibold outline-none">
           {preview?.description || title || "Detalle del movimiento"}
-        </DialogTitle>
-        <DialogDescription className="sr-only">Vista rápida del movimiento desde la búsqueda.</DialogDescription>
+        </h2>
       </div>
       {error ? (
         <div className="grid gap-2">
