@@ -68,6 +68,7 @@ export function summarizeStatement(
   return {
     opening,
     closing,
+    includedLoans: new Set([...balances].filter(([, balance]) => includeClosed || balance.cents > 0).map(([id]) => id)),
     entries: includeClosed
       ? entries
       : entries.filter((line) => (balances.get(line.loanId)?.cents ?? 0) > 0),

@@ -1,5 +1,6 @@
 import { formatUSD } from "@/lib/format";
 import type { getPersonStatement } from "./statement-actions";
+import { purchaseStatementTotals } from "./purchase-statement";
 import type { StatementLine } from "./statement";
 
 export type PersonStatement = Awaited<ReturnType<typeof getPersonStatement>>;
@@ -48,7 +49,7 @@ export function renderStatement(
     ctx.fillStyle = "#172436";
     ctx.fillRect(margin, 50, width - margin * 2, 3);
     y = 72;
-    write("CASA & FINANZAS  /  ESTADO DE CUENTA", 17, "#425167", 700);
+    write(report.byPaymentMethod ? "CASA & FINANZAS  /  COMPRAS POR MÉTODO DE PAGO" : "CASA & FINANZAS  /  ESTADO DE CUENTA", 17, "#425167", 700);
     y = 121;
     write(report.name, 36, "#172436", 700);
     y = 151;
@@ -68,7 +69,7 @@ export function renderStatement(
       "#535b70",
     );
     y = 219;
-    if (pages.length > 1) tableHeader();
+    if (pages.length > 1 && showTable) tableHeader();
   }
 
   function tableHeader() {
@@ -106,41 +107,58 @@ export function renderStatement(
     }
   }
 
+  let showTable = false;
   newPage();
-  write(
-    `Por cobrar  ${formatUSD(report.closing.lent / 100)}`,
-    24,
-    "#172436",
-    700,
-  );
-  write(
-    `Por pagar  ${formatUSD(report.closing.borrowed / 100)}`,
-    24,
-    "#172436",
-    700,
-    600,
-  );
-  y += 34;
-  if (report.from) {
-    textBlock(
-      `Saldo inicial: ${formatUSD(report.opening.lent / 100)} por cobrar · ${formatUSD(report.opening.borrowed / 100)} por pagar`,
-      18,
-      "#535b70",
-      margin,
+  if (report.byPaymentMethod) {
+    for (const method of purchaseStatementTotals(report.purchases))
+      textBlock(`${method.name} · ${formatUSD(method.cents / 100)}`, 19, "#172436", margin);
+    textBlock(`Total asignado · ${formatUSD(report.purchases.reduce((sum, row) => sum + row.cents, 0) / 100)}`, 22, "#172436", margin);
+    textBlock("Importes asignados de las compras vinculadas, antes de abonos.", 16, "#535b70", margin);
+    y += 20;
+  } else {
+    write(
+      `Por cobrar  ${formatUSD(report.closing.lent / 100)}`,
+      24,
+      "#172436",
+      700,
     );
+    write(
+      `Por pagar  ${formatUSD(report.closing.borrowed / 100)}`,
+      24,
+      "#172436",
+      700,
+      600,
+    );
+    y += 34;
+    if (report.from) {
+      textBlock(
+        `Saldo inicial: ${formatUSD(report.opening.lent / 100)} por cobrar · ${formatUSD(report.opening.borrowed / 100)} por pagar`,
+        18,
+        "#535b70",
+        margin,
+      );
+    }
+    y += 23;
   }
-  y += 23;
+  if (y > 1400) newPage();
+  showTable = true;
   tableHeader();
 
-  if (report.entries.length === 0)
-    textBlock("Sin movimientos en el período.", 20, "#535b70", margin);
-  for (const line of report.entries) {
-    const details = [
-      `${statementLabel[line.kind]} · ${line.direction === "lent" ? "Por cobrar" : "Por pagar"}${line.due ? ` · Vence ${line.due}` : ""}`,
-      ...(line.items ?? []),
-      ...(privateDetails && line.account ? [line.account] : []),
-      ...(privateDetails && line.note ? [line.note.replace(/\s+/g, " ")] : []),
-    ];
+  const rows = report.byPaymentMethod
+    ? report.purchases.map((row) => ({ ...row, amount: row.cents / 100, details: [row.method] }))
+    : report.entries.map((line) => ({
+        ...line,
+        details: [
+          `${statementLabel[line.kind]} · ${line.direction === "lent" ? "Por cobrar" : "Por pagar"}${line.due ? ` · Vence ${line.due}` : ""}`,
+          ...(line.items ?? []),
+          ...(privateDetails && line.account ? [line.account] : []),
+          ...(privateDetails && line.note ? [line.note.replace(/\s+/g, " ")] : []),
+        ],
+      }));
+  if (rows.length === 0)
+    textBlock(report.byPaymentMethod ? "Sin compras vinculadas en el período." : "Sin movimientos en el período.", 20, "#535b70", margin);
+  for (const line of rows) {
+    const { details } = line;
     const rowHeight = 40 + details.reduce((sum, detail) => sum + wrap(detail, 16, conceptX).length * 21, 0);
     if (y + rowHeight > 1450 && y > 325) newPage();
     write(line.date, 17, "#425167", 400, margin + 8);
