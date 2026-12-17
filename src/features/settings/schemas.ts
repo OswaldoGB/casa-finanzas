@@ -28,5 +28,5 @@ export const householdSchema = z.object({
 
 export const permissionsSchema = z.object({
   userId: z.string().uuid("Miembro inválido"),
-  permissions: z.record(z.enum(MODULE_NAMES), z.enum(["none", "view", "edit"])),
+  permissions: z.partialRecord(z.enum(MODULE_NAMES), z.enum(["none", "view", "edit"])),
 });
