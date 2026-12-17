@@ -212,30 +212,41 @@ export function PersonStatementDialog({
                 <div><dt className="text-slate-600">Saldo por pagar</dt><dd className="text-base font-semibold">{formatUSD(current.closing.borrowed / 100)}</dd></div>
                 {current.from && <div className="col-span-2 text-slate-600">Saldo inicial · {formatUSD(current.opening.lent / 100)} por cobrar · {formatUSD(current.opening.borrowed / 100)} por pagar</div>}
               </dl>
-              <table className="w-full table-fixed text-left text-xs tabular-nums">
-                <thead className="border-b border-slate-300 bg-slate-100 text-slate-700">
-                  <tr><th scope="col" className="w-[5.2rem] p-1.5">Fecha</th><th scope="col" className="p-1.5">Concepto</th><th scope="col" className="w-[5.75rem] p-1.5 text-right">Importe</th></tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {current.entries.length === 0 && <tr><td colSpan={3} className="px-1.5 py-3 text-slate-600">Sin movimientos en el período.</td></tr>}
-                  {current.entries.map((line) => (
-                    <tr key={`${line.id}:${line.kind}`} className="align-top">
-                      <td className="px-1.5 py-2 text-slate-600">{line.date}</td>
-                      <td className="px-1.5 py-2 break-words">
-                        <p className="font-semibold">{line.label}</p>
-                        <p className="text-[11px] text-slate-600">
-                          {statementLabel[line.kind]} · {line.direction === "lent" ? "Por cobrar" : "Por pagar"}
-                          {line.due && ` · Vence ${line.due}`}
+              {current.groups.length === 0 && <p className="py-3 text-xs text-slate-600">Sin préstamos para este cierre.</p>}
+              <div className="divide-y divide-slate-200 text-xs tabular-nums">
+                {current.groups.map(({ principal, balanceCents, adjustments }) => (
+                  <section key={principal.loanId} className="py-2.5">
+                    <header className="flex items-start justify-between gap-2 rounded-sm bg-slate-100 p-2">
+                      <div className="min-w-0 break-words">
+                        <h4 className="font-semibold">{principal.label}</h4>
+                        <p className="text-slate-600">
+                          {principal.direction === "lent" ? "Por cobrar" : "Por pagar"} · {principal.date} · Original {formatUSD(principal.amount)}
+                          {principal.due && ` · Vence ${principal.due}`}
                         </p>
-                        {line.items?.length ? <p className="text-[11px] text-slate-600">{line.items.join(" · ")}</p> : null}
-                        {showPrivate && line.account && <p className="text-[11px] text-slate-600">{line.account}</p>}
-                        {showPrivate && line.note && <p className="text-[11px] whitespace-pre-wrap text-slate-600">{line.note}</p>}
-                      </td>
-                      <td className="px-1.5 py-2 text-right font-semibold">{formatUSD(line.amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                        {principal.items?.length ? <p className="text-slate-600">{principal.items.join(" · ")}</p> : null}
+                        {showPrivate && principal.account && <p className="text-slate-600">{principal.account}</p>}
+                        {showPrivate && principal.note && <p className="whitespace-pre-wrap text-slate-600">{principal.note}</p>}
+                      </div>
+                      <div className="shrink-0 text-right"><p className="text-slate-600">Saldo al cierre</p><p className="font-semibold">{formatUSD(balanceCents / 100)}</p></div>
+                    </header>
+                    {adjustments.length > 0 && (
+                      <ul className="ml-2 divide-y divide-slate-100 border-l border-slate-200 pl-2" aria-label={`Abonos y ajustes de ${principal.label}`}>
+                        {adjustments.map((line) => (
+                          <li key={`${line.id}:${line.kind}`} className="flex justify-between gap-2 px-2 py-1.5">
+                            <div className="min-w-0 break-words">
+                              <span>{statementLabel[line.kind]} · {line.date}</span>
+                              {current.from && line.date < current.from && <span className="text-slate-600"> · Anterior al período</span>}
+                              {showPrivate && line.account && <p className="text-slate-600">{line.account}</p>}
+                              {showPrivate && line.note && <p className="whitespace-pre-wrap text-slate-600">{line.note}</p>}
+                            </div>
+                            <span className="shrink-0">−{formatUSD(line.amount)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                ))}
+              </div>
                 </>
               )}
               <footer className="border-t border-slate-300 pt-2 text-[10px] text-slate-600">Calculado con los registros al cierre del {current.to}.</footer>

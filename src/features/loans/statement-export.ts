@@ -77,7 +77,7 @@ export function renderStatement(
     ctx.fillRect(margin, y - 20, width - margin * 2, 31);
     write("FECHA", 16, "#425167", 700, margin + 8);
     write("CONCEPTO", 16, "#425167", 700, conceptX);
-    write("IMPORTE (USD)", 16, "#425167", 700, amountX);
+    write(report.byPaymentMethod ? "IMPORTE (USD)" : "SALDO / ABONO", 16, "#425167", 700, amountX);
     y += 40;
   }
 
@@ -144,30 +144,48 @@ export function renderStatement(
   showTable = true;
   tableHeader();
 
+  function privateLines(line: StatementLine) {
+    return [
+      ...(privateDetails && line.account ? [line.account] : []),
+      ...(privateDetails && line.note ? [line.note.replace(/\s+/g, " ")] : []),
+    ];
+  }
   const rows = report.byPaymentMethod
-    ? report.purchases.map((row) => ({ ...row, amount: row.cents / 100, details: [row.method] }))
-    : report.entries.map((line) => ({
-        ...line,
-        details: [
-          `${statementLabel[line.kind]} · ${line.direction === "lent" ? "Por cobrar" : "Por pagar"}${line.due ? ` · Vence ${line.due}` : ""}`,
-          ...(line.items ?? []),
-          ...(privateDetails && line.account ? [line.account] : []),
-          ...(privateDetails && line.note ? [line.note.replace(/\s+/g, " ")] : []),
-        ],
-      }));
+    ? report.purchases.map((row) => ({ ...row, amount: row.cents / 100, details: [row.method], parent: null }))
+    : report.groups.flatMap(({ principal, balanceCents, adjustments }) => [
+        {
+          ...principal,
+          amount: balanceCents / 100,
+          parent: null,
+          details: [
+            `${principal.direction === "lent" ? "Por cobrar" : "Por pagar"} · Original ${formatUSD(principal.amount)}${principal.due ? ` · Vence ${principal.due}` : ""}`,
+            ...(principal.items ?? []),
+            ...privateLines(principal),
+          ],
+        },
+        ...adjustments.map((line) => ({
+          ...line,
+          label: `${statementLabel[line.kind]}${report.from && line.date < report.from ? " · anterior al período" : ""}`,
+          amount: -line.amount,
+          parent: principal.label,
+          details: privateLines(line),
+        })),
+      ]);
   if (rows.length === 0)
-    textBlock(report.byPaymentMethod ? "Sin compras vinculadas en el período." : "Sin movimientos en el período.", 20, "#535b70", margin);
+    textBlock(report.byPaymentMethod ? "Sin compras vinculadas en el período." : "Sin préstamos para este cierre.", 20, "#535b70", margin);
   for (const line of rows) {
     const { details } = line;
     const rowHeight = 40 + details.reduce((sum, detail) => sum + wrap(detail, 16, conceptX).length * 21, 0);
-    if (y + rowHeight > 1450 && y > 325) newPage();
+    const nextPage = y + rowHeight > 1450 && y > 325;
+    if (nextPage) newPage();
+    const indent = line.parent ? 20 : 0;
     write(line.date, 17, "#425167", 400, margin + 8);
-    write(line.label, 20, "#172436", 700, conceptX, amountX - conceptX - 16);
+    write(nextPage && line.parent ? `${line.label} · ${line.parent}` : line.label, line.parent ? 17 : 20, "#172436", line.parent ? 400 : 700, conceptX + indent, amountX - conceptX - indent - 16);
     ctx.textAlign = "right";
     write(formatUSD(line.amount), 20, "#172436", 700, width - margin - 8, 165);
     ctx.textAlign = "left";
     y += 23;
-    for (const detail of details) textBlock(detail, 16, "#535b70");
+    for (const detail of details) textBlock(detail, 16, "#535b70", conceptX + indent);
     ctx.fillStyle = "#dce2ea";
     ctx.fillRect(margin, y - 7, width - margin * 2, 1);
     y += 17;

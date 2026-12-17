@@ -30,47 +30,40 @@ export function summarizeStatement(
         Number(b.kind === "principal") - Number(a.kind === "principal") ||
         a.id.localeCompare(b.id),
     );
-  const balances = new Map<
-    string,
-    { direction: StatementDirection; cents: number; opening: number }
-  >();
+  type LoanBalance = {
+    principal?: StatementLine;
+    cents: number;
+    opening: number;
+    adjustments: StatementLine[];
+  };
+  const balances = new Map<string, LoanBalance>();
   const opening = { lent: 0, borrowed: 0 };
   const closing = { lent: 0, borrowed: 0 };
-  const entries: StatementLine[] = [];
 
   for (const line of ordered) {
-    const balance = balances.get(line.loanId);
-    const before = balance?.cents ?? 0;
+    const balance: LoanBalance = balances.get(line.loanId) ?? { cents: 0, opening: 0, adjustments: [] };
+    const before = balance.cents;
     const cents = decimalToCents(line.amount);
-    const delta =
-      line.kind === "principal"
-        ? cents
-        : line.kind === "repayment"
-          ? -cents
-          : -Math.max(0, before);
-    const applied = Math.max(0, before + delta) - before;
-    balances.set(line.loanId, {
-      direction: line.direction,
-      cents: before + applied,
-      opening: (balance?.opening ?? 0) + (from && line.date < from ? applied : 0),
-    });
-    if (!from || line.date >= from)
-      entries.push({
-        ...line,
-        amount: line.kind === "writeOff" ? -applied / 100 : line.amount,
-      });
+    const delta = line.kind === "principal" ? cents : line.kind === "repayment" ? -cents : -before;
+    balance.cents = Math.max(0, before + delta);
+    const applied = balance.cents - before;
+    if (from && line.date < from) balance.opening += applied;
+    if (line.kind === "principal") balance.principal ??= line;
+    else if (applied < 0) balance.adjustments.push({ ...line, amount: -applied / 100 });
+    balances.set(line.loanId, balance);
   }
-  for (const balance of balances.values()) {
-    if (!includeClosed && balance.cents === 0) continue;
-    opening[balance.direction] += balance.opening;
-    closing[balance.direction] += balance.cents;
-  }
+
+  const groups = [...balances.values()].flatMap((balance) => {
+    if (!balance.principal || (!includeClosed && balance.cents === 0)) return [];
+    const { principal, cents, adjustments } = balance;
+    opening[principal.direction] += balance.opening;
+    closing[principal.direction] += cents;
+    return [{ principal, balanceCents: cents, adjustments }];
+  });
   return {
     opening,
     closing,
-    includedLoans: new Set([...balances].filter(([, balance]) => includeClosed || balance.cents > 0).map(([id]) => id)),
-    entries: includeClosed
-      ? entries
-      : entries.filter((line) => (balances.get(line.loanId)?.cents ?? 0) > 0),
+    includedLoans: new Set(groups.map(({ principal }) => principal.loanId)),
+    groups,
   };
 }

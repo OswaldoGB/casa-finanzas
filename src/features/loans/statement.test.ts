@@ -32,12 +32,17 @@ describe("estado de cuenta por persona", () => {
     const report = summarizeStatement(lines, "2026-11-01", "2026-11-19");
     expect(report.opening).toEqual({ lent: 600, borrowed: 0 });
     expect(report.closing).toEqual({ lent: 135, borrowed: 3500 });
-    expect(report.entries.map(({ id }) => id)).toEqual(["6", "3", "4"]);
+    expect(report.groups.map(({ principal, balanceCents, adjustments }) => ({
+      id: principal.id, balanceCents, adjustments: adjustments.map(({ id }) => id),
+    }))).toEqual([
+      { id: "1", balanceCents: 135, adjustments: ["2", "3", "4"] },
+      { id: "6", balanceCents: 3500, adjustments: [] },
+    ]);
   });
   it("aplica lo incobrable en su fecha y conserva separadas ambas direcciones", () => {
     const report = summarizeStatement([...lines].reverse(), null, "2026-12-01", true);
     expect(report.closing).toEqual({ lent: 0, borrowed: 2500 });
-    expect(report.entries.find(({ kind }) => kind === "writeOff")?.amount).toBe(
+    expect(report.groups.flatMap(({ adjustments }) => adjustments).find(({ kind }) => kind === "writeOff")?.amount).toBe(
       1.35,
     );
   });
@@ -48,14 +53,14 @@ describe("estado de cuenta por persona", () => {
     ];
     const history = [...lines, ...paidLoan];
     const beforePayment = summarizeStatement(history, null, "2026-11-09");
-    expect(beforePayment.entries.some(({ loanId }) => loanId === "paid")).toBe(true);
+    expect(beforePayment.groups.some(({ principal }) => principal.loanId === "paid")).toBe(true);
 
     const atClose = summarizeStatement(history, "2026-11-01", "2026-11-20");
     expect(atClose.opening).toEqual({ lent: 0, borrowed: 0 });
     expect(atClose.closing).toEqual({ lent: 0, borrowed: 3500 });
-    expect(atClose.entries.map(({ id }) => id)).toEqual(["6"]);
+    expect(atClose.groups.map(({ principal }) => principal.id)).toEqual(["6"]);
     const fullHistory = summarizeStatement(history, "2026-11-01", "2026-11-20", true);
     expect(fullHistory.closing).toEqual(atClose.closing);
-    expect(fullHistory.entries.some(({ id }) => id === "9")).toBe(true);
+    expect(fullHistory.groups.find(({ principal }) => principal.loanId === "paid")?.adjustments.some(({ id }) => id === "9")).toBe(true);
   });
 });
