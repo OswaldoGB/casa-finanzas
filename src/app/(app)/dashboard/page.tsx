@@ -35,7 +35,8 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export const metadata = { title: "Inicio" };
-const buildCommit = process.env.NEXT_PUBLIC_BUILD_COMMIT_SHA;
+const buildCommit = process.env.NEXT_PUBLIC_BUILD_COMMIT_SHA?.slice(0, 7);
+const buildCommitMessage = process.env.NEXT_PUBLIC_BUILD_COMMIT_MESSAGE;
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -154,7 +155,10 @@ export default async function DashboardPage() {
             <PopoverContent align="start" aria-label="Commit de esta versión">
               <p className="font-medium">Commit de esta versión</p>
               {buildCommit ? (
-                <code className="wrap-anywhere text-xs select-all">{buildCommit}</code>
+                <div className="grid gap-1">
+                  {buildCommitMessage && <p className="wrap-anywhere text-sm">{buildCommitMessage}</p>}
+                  <code className="text-muted-foreground text-xs select-all">{buildCommit}</code>
+                </div>
               ) : (
                 <p className="text-muted-foreground">Commit no disponible.</p>
               )}

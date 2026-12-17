@@ -15,8 +15,29 @@ function buildCommitSha() {
   }
 }
 
+const commitSha = buildCommitSha();
+
+function buildCommitMessage() {
+  const message = process.env.NEXT_PUBLIC_BUILD_COMMIT_MESSAGE ||
+    (commitSha === process.env.VERCEL_GIT_COMMIT_SHA ? process.env.VERCEL_GIT_COMMIT_MESSAGE : undefined);
+  if (message?.trim()) return message.trim().split(/\r?\n/, 1)[0];
+  if (!/^[a-f0-9]{7,64}$/i.test(commitSha)) return "";
+
+  try {
+    return execFileSync("git", ["show", "-s", "--format=%s", commitSha, "--"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "";
+  }
+}
+
 const nextConfig: NextConfig = {
-  env: { NEXT_PUBLIC_BUILD_COMMIT_SHA: buildCommitSha() },
+  env: {
+    NEXT_PUBLIC_BUILD_COMMIT_SHA: commitSha,
+    NEXT_PUBLIC_BUILD_COMMIT_MESSAGE: buildCommitMessage(),
+  },
   serverExternalPackages: ["exceljs"],
   async redirects() {
     return [
