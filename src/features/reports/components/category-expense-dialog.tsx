@@ -42,7 +42,7 @@ export function CategoryExpenseDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (next) load(); }}>
       <DialogTrigger aria-label={`Ver desglose de ${name}, período ${period.toLowerCase()}, ${formatUSD(amount)}`}
-        className="text-primary rounded-sm text-sm font-semibold underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring">
+        className="text-primary hover:bg-primary/15 active:bg-primary/25 data-[state=open]:bg-primary/15 -mx-1 inline-flex cursor-pointer rounded-md px-1 text-sm font-semibold underline underline-offset-2 transition motion-safe:active:scale-95 focus-visible:ring-2 focus-visible:ring-ring">
         {formatUSD(amount)}
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
