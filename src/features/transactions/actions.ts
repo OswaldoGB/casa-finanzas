@@ -15,6 +15,13 @@ import { transactionIdSchema, transactionSchema } from "./schemas";
 import { purchaseItemsSchema, purchaseTotalCents } from "./purchase-items";
 import { bulkSelectionSchema, canRecategorize } from "./bulk";
 
+export async function loadTransferBalances() {
+  const { supabase } = await requireModule("transactions");
+  const { data, error } = await supabase.rpc("account_balances");
+  if (error) throw new Error("No se pudieron consultar los saldos.");
+  return Object.fromEntries(data.map(({ account_id, balance }) => [account_id, Number(balance)]));
+}
+
 export async function saveTransaction(
   _: FormState,
   formData: FormData,

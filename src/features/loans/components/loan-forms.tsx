@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { CircleCheck } from "lucide-react";
 import { MoneyInput } from "@/components/ui/money-input";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSelect } from "@/components/ui/form-select";
@@ -59,12 +59,22 @@ function MoneyDateAccount({
   showAmount?: boolean;
   accountLabel?: string;
 }) {
+  const amount = useRef<HTMLInputElement>(null);
   return (
     <>
       {showAmount && (
-        <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-amount`}>
-          Monto (USD)
+        <div className="grid gap-1.5 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor={`${prefix}-amount`}>Monto (USD)</label>
+            {max !== undefined && max > 0 && (
+              <button type="button" className="text-primary hover:bg-muted rounded-md border px-2 py-1 text-xs font-medium"
+                onClick={() => { if (amount.current) amount.current.value = max.toFixed(2); }}>
+                Saldar 100%
+              </button>
+            )}
+          </div>
           <MoneyInput
+            ref={amount}
             id={`${prefix}-amount`}
             name="amount"
             type="number"
@@ -75,7 +85,7 @@ function MoneyDateAccount({
             required
             className={field}
           />
-        </label>
+        </div>
       )}
       <label className="grid gap-1.5 text-sm" htmlFor={`${prefix}-date`}>
         Fecha
@@ -280,6 +290,18 @@ export function RepayLoanForm({
     },
     undefined,
   );
+  const pendingCents = Math.round(loan.pending * 100);
+  const itemPending = items.reduce((sum, item) => sum + item.pendingCents, 0);
+  function fillItemPayments() {
+    let remaining = pendingCents;
+    const filled: Record<string, string> = {};
+    for (const item of items) {
+      const cents = Math.min(item.pendingCents, remaining);
+      if (cents > 0) filled[item.id] = (cents / 100).toFixed(2);
+      remaining -= cents;
+    }
+    setPayments(filled);
+  }
   const entries = items
     .map((item) => ({
       loan_item_id: item.id,
@@ -293,6 +315,11 @@ export function RepayLoanForm({
       {items.length > 0 && (
         <fieldset className="space-y-2 rounded-xl border p-3">
           <legend className="px-1 text-sm">Ítems a abonar</legend>
+          {itemPending > 0 && pendingCents > 0 && (
+            <button type="button" onClick={fillItemPayments} className="text-primary hover:bg-muted rounded-md border px-2 py-1 text-xs font-medium">
+              {itemPending >= pendingCents ? "Saldar 100%" : "Saldar ítems"}
+            </button>
+          )}
           <input
             type="hidden"
             name="selected_repayments"

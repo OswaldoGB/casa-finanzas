@@ -7,7 +7,8 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { useEffect, useRef, useState } from "react";
 import { useConfirmedAction } from "@/components/ui/use-confirmed-action";
 import type { Transaction } from "../queries";
-import { saveTransaction } from "../actions";
+import { formatUSD } from "@/lib/format";
+import { loadTransferBalances, saveTransaction } from "../actions";
 import { FormSelect } from "@/components/ui/form-select";
 import { CategoryIcon } from "@/features/catalogs/components/category-icon";
 import { PurchaseItemsFields } from "./purchase-items-fields";
@@ -87,6 +88,22 @@ export function TransactionForm({
       ? transaction.type
       : "expense",
   );
+  const [balances, setBalances] = useState<Record<string, number>>();
+  const [balancesError, setBalancesError] = useState(false);
+  const transferring = type === "transfer";
+  useEffect(() => {
+    if (!transferring) return;
+    let active = true;
+    loadTransferBalances().then((result) => {
+      if (active) {
+        setBalances(result);
+        setBalancesError(false);
+      }
+    }).catch(() => {
+      if (active) setBalancesError(true);
+    });
+    return () => { active = false; };
+  }, [transferring]);
   const [accountId, setAccountId] = useState(transaction?.account_id ?? "");
   const [destinationId, setDestinationId] = useState(
     transaction?.destination_account_id ?? "",
@@ -105,6 +122,17 @@ export function TransactionForm({
       item.id === transaction?.account_id ||
       item.id === transaction?.destination_account_id,
   );
+  function transferBalance(account: (typeof accounts)[number]) {
+    return transferring && ["checking", "savings", "cash"].includes(account.type ?? "")
+      ? balances?.[account.id] : undefined;
+  }
+  const source = accounts.find((account) => account.id === accountId);
+  const sourceBalance = source ? transferBalance(source) : undefined;
+  function accountOption(account: (typeof accounts)[number]) {
+    const balance = transferBalance(account);
+    return { value: account.id, label: balance === undefined ? account.name : `${account.name} · ${formatUSD(balance)}` };
+  }
+
   const categories = options.categories.filter(
     (item) =>
       item.type === type &&
@@ -250,11 +278,22 @@ export function TransactionForm({
             if (method) setMethodId(method);
           }}
           placeholder="Seleccionar cuenta"
-          options={accounts.map((item) => ({
-            value: item.id,
-            label: item.name,
-          }))}
+          options={accounts.map(accountOption)}
         />
+        {transferring && (
+          <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs" aria-live="polite">
+            {sourceBalance !== undefined
+              ? <span>Saldo actual de origen: <strong className="text-foreground tabular-nums">{formatUSD(sourceBalance)}</strong></span>
+              : balancesError ? <span>No se pudieron consultar los saldos.</span>
+                : !balances ? <span>Consultando saldos…</span> : null}
+            {!transaction && sourceBalance !== undefined && sourceBalance > 0 && (
+              <button type="button" className="text-primary rounded-md border px-2 py-1 font-medium hover:bg-muted"
+                onClick={() => { if (amountRef.current) amountRef.current.value = sourceBalance.toFixed(2); }}>
+                Usar saldo completo
+              </button>
+            )}
+          </div>
+        )}
         {error("account_id") && (
           <p className="text-destructive text-xs">{error("account_id")}</p>
         )}
@@ -275,10 +314,7 @@ export function TransactionForm({
             placeholder="Seleccionar cuenta"
             options={accounts
               .filter((item) => item.id !== accountId)
-              .map((item) => ({
-                value: item.id,
-                label: item.name,
-              }))}
+              .map(accountOption)}
           />
           {error("destination_account_id") && (
             <p className="text-destructive text-xs">
