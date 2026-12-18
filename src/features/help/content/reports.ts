@@ -46,7 +46,7 @@ export default {
     },
     {
       title: "Acceso rápido en móvil",
-      text: "El botón central abre **Filtros**. Usa **Mes en curso** o **Mes pasado completo** para comparar rápidamente. En **En qué se fue el dinero**, toca el monto de una categoría para abrir los movimientos de ese período si tienes acceso.",
+      text: "El botón central abre **Filtros**. Usa **Mes en curso** o **Mes pasado completo** para comparar rápidamente. En **En qué se fue el dinero**, toca el monto de una categoría para ver en una modal los gastos que componen el total de ese período si tienes acceso a Movimientos.",
     },
   ],
 } satisfies Manual;

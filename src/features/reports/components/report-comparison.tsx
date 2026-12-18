@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { CategoryExpenseDialog } from "./category-expense-dialog";
 import { CategoryIcon } from "@/features/catalogs/components/category-icon";
 import type { getAnalytics } from "@/features/analytics/queries";
 import type { getReportComparison } from "../comparison-query";
@@ -79,15 +79,6 @@ export function ReportComparison({
     data.totals.income > 0
       ? (data.totals.income - data.totals.expense) / data.totals.income
       : null;
-
-  function href(id: string, range: { from: string; to: string }) {
-    return `/transactions?${new URLSearchParams({
-      ...range,
-      type: "expense",
-      status: "posted",
-      category: id,
-    })}`;
-  }
 
   return (
     <>
@@ -237,13 +228,8 @@ export function ReportComparison({
                 <span>
                   Actual{" "}
                   <strong className="block text-sm">
-                    {prior.canDrillDown && row.actual > 0 ? (
-                      <Link
-                        href={href(row.id, { from: data.from, to: data.to })}
-                        className="text-primary underline"
-                      >
-                        {formatUSD(row.actual)}
-                      </Link>
+                    {prior.canDrillDown ? (
+                      <CategoryExpenseDialog category={row.id} name={row.name} from={data.from} to={data.to} amount={row.actual} period="Actual" />
                     ) : (
                       formatUSD(row.actual)
                     )}
@@ -252,13 +238,8 @@ export function ReportComparison({
                 <span>
                   Anterior{" "}
                   <strong className="block text-sm">
-                    {prior.canDrillDown && row.prior > 0 ? (
-                      <Link
-                        href={href(row.id, prior.previous)}
-                        className="text-primary underline"
-                      >
-                        {formatUSD(row.prior)}
-                      </Link>
+                    {prior.canDrillDown ? (
+                      <CategoryExpenseDialog category={row.id} name={row.name} from={prior.previous.from} to={prior.previous.to} amount={row.prior} period="Anterior" />
                     ) : (
                       formatUSD(row.prior)
                     )}
