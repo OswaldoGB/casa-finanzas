@@ -96,7 +96,8 @@ export default async function ProvisionsPage() {
         ))}
       </dl>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      {data.provisionsUnavailable && <p role="status" className="text-muted-foreground text-sm">La programación no está disponible por ahora. Puedes consultar tus fondos y sus saldos.</p>}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <section aria-labelledby="pending-provisions" className="bg-card rounded-2xl border p-4 sm:p-5">
           <h2 id="pending-provisions" className="font-semibold">Pendientes de apartar {pending.length > 0 && <span className="text-muted-foreground text-sm">· {pending.length}</span>}</h2>
           {pending.length === 0 ? <p className="text-muted-foreground mt-2 text-sm">No hay aportes pendientes.</p> : (
@@ -116,7 +117,7 @@ export default async function ProvisionsPage() {
             </ul>
           )}
         </section>
-        <section aria-labelledby="upcoming-provisions" className="bg-card rounded-2xl border p-4 sm:p-5">
+        <section aria-labelledby="upcoming-provisions" className="bg-card rounded-2xl border p-4 sm:p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <h2 id="upcoming-provisions" className="font-semibold">Próximos aportes</h2>
           {upcoming.length === 0 ? <p className="text-muted-foreground mt-2 text-sm">No hay aportes previstos en los próximos 30 días.</p> : (
             <ul className="mt-2 max-h-80 divide-y overflow-auto">
@@ -134,81 +135,79 @@ export default async function ProvisionsPage() {
             </ul>
           )}
         </section>
-      </div>
-      {data.provisionsUnavailable && <p role="status" className="text-muted-foreground text-sm">La programación no está disponible por ahora. Puedes consultar tus fondos y sus saldos.</p>}
-
-      <section aria-labelledby="provision-funds" className="space-y-3">
-        <h2 id="provision-funds" className="text-lg font-semibold">Tus fondos</h2>
-        {funds.length === 0 && <p className="bg-card text-muted-foreground rounded-2xl border p-6 text-sm">Todavía no hay provisiones.</p>}
-        <div className="grid items-start gap-4 md:grid-cols-2">
-          {funds.map((fund) => {
-            const FundIcon = fundIcons.get(fund.icon) ?? PiggyBank;
-            const rule = data.provisionRules.find((item) => item.goal_id === fund.id);
-            const uncapped = rule?.uncapped;
-            const next = schedule.find((entry) => entry.fund.id === fund.id);
-            const spent = data.goalExpenses
-              .filter((expense) => expense.goalId === fund.id && expense.date.startsWith(month))
-              .reduce((sum, expense) => sum + expense.amount, 0);
-            return (
-              <article id={fund.id} key={fund.id} className="bg-card min-w-0 scroll-mt-4 space-y-4 rounded-2xl border p-4 sm:p-5">
-                <header className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted" style={{ color: fund.color }}><FundIcon className="size-5" aria-hidden /></span>
-                    <div className="min-w-0">
-                      <h3 className="break-words font-semibold">{fund.name}</h3>
-                      <p className="text-muted-foreground text-xs">{fund.account_id ? accounts.get(fund.account_id) ?? "Cuenta vinculada" : "Apartado virtual"}</p>
+        <section aria-labelledby="provision-funds" className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-2">
+          <h2 id="provision-funds" className="text-lg font-semibold">Tus fondos</h2>
+          {funds.length === 0 && <p className="bg-card text-muted-foreground rounded-2xl border p-6 text-sm">Todavía no hay provisiones.</p>}
+          <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            {funds.map((fund) => {
+              const FundIcon = fundIcons.get(fund.icon) ?? PiggyBank;
+              const rule = data.provisionRules.find((item) => item.goal_id === fund.id);
+              const uncapped = rule?.uncapped;
+              const next = schedule.find((entry) => entry.fund.id === fund.id);
+              const spent = data.goalExpenses
+                .filter((expense) => expense.goalId === fund.id && expense.date.startsWith(month))
+                .reduce((sum, expense) => sum + expense.amount, 0);
+              return (
+                <article id={fund.id} key={fund.id} className="bg-card min-w-0 scroll-mt-4 space-y-4 rounded-2xl border p-4 sm:p-5">
+                  <header className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted" style={{ color: fund.color }}><FundIcon className="size-5" aria-hidden /></span>
+                      <div className="min-w-0">
+                        <h3 className="break-words font-semibold">{fund.name}</h3>
+                        <p className="text-muted-foreground text-xs">{fund.account_id ? accounts.get(fund.account_id) ?? "Cuenta vinculada" : "Apartado virtual"}</p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="shrink-0">
-                    <p className="text-muted-foreground text-xs">Disponible en el fondo</p>
-                    <p className="text-xl font-semibold tabular-nums">{formatUSD(fund.balance)}</p>
-                  </div>
-                </header>
-                {!uncapped && <progress className="accent-primary block h-2 w-full" max={fund.target_amount} value={Math.max(0, Math.min(fund.target_amount, fund.balance))} aria-label={`Reserva de ${fund.name}`} />}
-                <dl className="grid grid-cols-2 gap-3 border-b pb-3 text-xs tabular-nums sm:grid-cols-3">
-                  <div><dt className="text-muted-foreground">Tope de aportes</dt><dd className="mt-1 font-semibold">{uncapped ? "Sin tope" : formatUSD(fund.target_amount)}</dd></div>
-                  <div><dt className="text-muted-foreground">Gastado este mes</dt><dd className="mt-1 font-semibold">{formatUSD(spent)}</dd></div>
-                  <div><dt className="text-muted-foreground">Próximo aporte</dt><dd className="mt-1 font-semibold">{next ? `${dateLabel(next.date)} · ${formatUSD(next.amount)}` : "Sin fecha prevista"}</dd></div>
-                </dl>
-                {data.canOperate && (
-                  <div className="flex flex-wrap gap-2">
-                    <Dialog>
-                      <DialogTrigger className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm"><ArrowDownToLine className="size-4" aria-hidden /> Apartar o retirar</DialogTrigger>
-                      <DialogContent className="max-h-[85svh] overflow-y-auto"><DialogTitle>{fund.name}</DialogTitle>
-                        <GoalOperationForm goal={fund} accounts={data.accounts} today={data.today} />
-                      </DialogContent>
-                    </Dialog>
-                    {rule?.frequency && !rule.income_rule_id && rule.next_date && rule.next_date > data.today && (
-                      <AdvanceProvisionDialog goal={fund.id} name={fund.name} today={data.today} slot={rule.next_date}
-                        advanceOn={rule.next_advance_on} automatic={rule.automatic} />
-                    )}
-                    {fund.balance > 0 && (
+                    <div className="shrink-0">
+                      <p className="text-muted-foreground text-xs">Disponible en el fondo</p>
+                      <p className="text-xl font-semibold tabular-nums">{formatUSD(fund.balance)}</p>
+                    </div>
+                  </header>
+                  {!uncapped && <progress className="accent-primary block h-2 w-full" max={fund.target_amount} value={Math.max(0, Math.min(fund.target_amount, fund.balance))} aria-label={`Reserva de ${fund.name}`} />}
+                  <dl className="grid grid-cols-2 gap-3 border-b pb-3 text-xs tabular-nums sm:grid-cols-3">
+                    <div><dt className="text-muted-foreground">Tope de aportes</dt><dd className="mt-1 font-semibold">{uncapped ? "Sin tope" : formatUSD(fund.target_amount)}</dd></div>
+                    <div><dt className="text-muted-foreground">Gastado este mes</dt><dd className="mt-1 font-semibold">{formatUSD(spent)}</dd></div>
+                    <div><dt className="text-muted-foreground">Próximo aporte</dt><dd className="mt-1 font-semibold">{next ? `${dateLabel(next.date)} · ${formatUSD(next.amount)}` : "Sin fecha prevista"}</dd></div>
+                  </dl>
+                  {data.canOperate && (
+                    <div className="flex flex-wrap gap-2">
                       <Dialog>
-                        <DialogTrigger className="rounded-lg border px-3 py-2 text-sm">Cargar gasto</DialogTrigger>
-                        <DialogContent className="max-h-[85svh] overflow-y-auto"><DialogTitle>Cargar gasto · {fund.name}</DialogTitle>
-                          <RedeemExpenseForm goal={fund} expenses={data.expenses} exclude={data.goalExpenses.map((expense) => expense.expenseId)} />
+                        <DialogTrigger className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm"><ArrowDownToLine className="size-4" aria-hidden /> Apartar o retirar</DialogTrigger>
+                        <DialogContent className="max-h-[85svh] overflow-y-auto"><DialogTitle>{fund.name}</DialogTitle>
+                          <GoalOperationForm goal={fund} accounts={data.accounts} today={data.today} />
                         </DialogContent>
                       </Dialog>
-                    )}
-                  </div>
-                )}
-                <IncomeProvisionPanel goal={fund} data={data} today={data.today} />
-                <ProvisionHistory id={fund.id} canOperate={data.canOperate} />
-                {data.canEdit && (
-                  <details className="rounded-xl border px-3 py-2">
-                    <summary className="cursor-pointer text-sm font-medium">Editar fondo</summary>
-                    <div className="mt-3 space-y-3">
-                      <GoalForm goal={fund} fixedType="provision" accounts={data.accounts} today={data.today} />
-                      {data.canOperate && <RestartProvisionForm goal={fund} expenses={data.expenses} />}
-                      <DeleteGoalForm goal={fund} />
+                      {rule?.frequency && !rule.income_rule_id && rule.next_date && rule.next_date > data.today && (
+                        <AdvanceProvisionDialog goal={fund.id} name={fund.name} today={data.today} slot={rule.next_date}
+                          advanceOn={rule.next_advance_on} automatic={rule.automatic} />
+                      )}
+                      {fund.balance > 0 && (
+                        <Dialog>
+                          <DialogTrigger className="rounded-lg border px-3 py-2 text-sm">Cargar gasto</DialogTrigger>
+                          <DialogContent className="max-h-[85svh] overflow-y-auto"><DialogTitle>Cargar gasto · {fund.name}</DialogTitle>
+                            <RedeemExpenseForm goal={fund} expenses={data.expenses} exclude={data.goalExpenses.map((expense) => expense.expenseId)} />
+                          </DialogContent>
+                        </Dialog>
+                      )}
                     </div>
-                  </details>
-                )}
-              </article>
-            );
-          })}
-        </div>
-      </section>
+                  )}
+                  <IncomeProvisionPanel goal={fund} data={data} today={data.today} />
+                  <ProvisionHistory id={fund.id} canOperate={data.canOperate} />
+                  {data.canEdit && (
+                    <details className="rounded-xl border px-3 py-2">
+                      <summary className="cursor-pointer text-sm font-medium">Editar fondo</summary>
+                      <div className="mt-3 space-y-3">
+                        <GoalForm goal={fund} fixedType="provision" accounts={data.accounts} today={data.today} />
+                        {data.canOperate && <RestartProvisionForm goal={fund} expenses={data.expenses} />}
+                        <DeleteGoalForm goal={fund} />
+                      </div>
+                    </details>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
