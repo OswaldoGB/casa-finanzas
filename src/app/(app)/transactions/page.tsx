@@ -71,7 +71,7 @@ export default async function TransactionsPage({
     getTransactionOptions(),
   ]);
   const methods = new Map(options.methods.map((item) => [item.id, item]));
-  const accounts = new Map(options.accounts.map((item) => [item.id, item.type]));
+  const accounts = new Map(options.accounts.map((item) => [item.id, item]));
   const categories = new Map(options.categories.map((item) => [item.id, item]));
   const members = new Map(
     options.members.map((member) => [member.id, member.full_name]),
@@ -314,6 +314,7 @@ export default async function TransactionsPage({
                     </li>
                   ))}
                   {items.map((item) => {
+                    const paymentAccount = accounts.get(item.account_id ?? item.destination_account_id ?? "");
                     const category = item.category_id
                       ? categories.get(item.category_id)
                       : undefined;
@@ -348,7 +349,9 @@ export default async function TransactionsPage({
                             <PaymentMethodBadge
                               transactionType={item.type}
                               method={item.payment_method_id ? methods.get(item.payment_method_id) : undefined}
-                              accountType={accounts.get(item.account_id ?? item.destination_account_id ?? "")}
+                              accountType={paymentAccount?.type}
+                              accountName={paymentAccount?.name}
+                              interactive
                             />
                             {item.isStaged && (
                               <span className="bg-primary/15 text-primary rounded-full px-1.5 py-0.5 font-medium">Staged</span>
